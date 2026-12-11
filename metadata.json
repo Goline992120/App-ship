@@ -1,0 +1,6 @@
+{
+  "name": "Anh Shiper CuTe — Ship Nhanh Rạch Giá",
+  "description": "Cần gì cũng ship tại Rạch Giá, Vĩnh Thanh & Kiên Giang. Ship đồ ăn, mua hộ, giao nhận hàng nhanh 07:00 – 00:00 mỗi ngày.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

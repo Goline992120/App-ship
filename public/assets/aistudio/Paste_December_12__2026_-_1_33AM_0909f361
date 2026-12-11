@@ -1,0 +1,1413 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anh Shiper CuTe — Cần gì cũng ship tại Rạch Giá</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            bg: '#070b06',
+            surface: '#111a10',
+            surface2: '#182416',
+            line: '#2c3d24',
+            primary: '#8bc53f',
+            primaryDark: '#4f8a1d',
+            gold: '#f2c94c',
+            muted: '#b8c7a8',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Design tokens & custom tactile micro-interactions */
+    :root {
+      --bg: #070b06;
+      --surface: #111a10;
+      --surface-2: #182416;
+      --line: #2c3d24;
+      --primary: #8bc53f;
+      --primary-dark: #4f8a1d;
+      --gold: #f2c94c;
+      --text: #f3f6ec;
+      --muted: #b8c7a8;
+    }
+
+    html {
+      background: var(--bg);
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(139, 197, 63, 0.42);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(139, 197, 63, 0);
+      }
+    }
+
+    @keyframes btnFlash {
+      0% { transform: scale(0.96); }
+      50% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .pulse-badge {
+      animation: pulseGlow 2.4s infinite;
+    }
+
+    .btn-instant {
+      transition: transform 110ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 120ms ease, background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .btn-instant:active {
+      transform: scale(0.96);
+      filter: brightness(0.94);
+    }
+
+    .btn-pop {
+      animation: btnFlash 220ms ease-out;
+    }
+
+    .tab-enter {
+      animation: fadeSlideUp 200ms ease-out;
+    }
+  </style>
+</head>
+<body class="bg-bg text-[#f3f6ec] font-sans antialiased overflow-x-clip selection:bg-primary/30 selection:text-white">
+  <!-- Thanh thông báo phản hồi tức thì (Toast) -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-24 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 translate-y-4 items-center gap-2 rounded-full border border-primary/50 bg-surface/95 px-4 py-2.5 text-xs font-extrabold text-[#f3f6ec] opacity-0 shadow-2xl backdrop-blur transition-all duration-150"
+  >
+    <span id="toastDot" class="h-2 w-2 shrink-0 rounded-full bg-primary"></span>
+    <span id="toastText" class="truncate">Đã sao chép số 0839.190.963!</span>
+  </div>
+
+  <!-- Khung ứng dụng chính -->
+  <div class="mx-auto min-h-screen w-full max-w-[560px] px-3 pb-28 pt-3 sm:px-4">
+    <!-- Top Header cố định phong cách thương hiệu -->
+    <header class="relative overflow-hidden rounded-3xl border border-line bg-surface px-3.5 py-3.5 shadow-lg">
+      <img
+        src="GEM_PHOTO_7E5BAFEE-FE2E-4504-A8F2-5F56875C082A_L0_001_recent_photo_D1D11432-F0B2-49FE-9F15-4A5CEE03F679.jpg"
+        alt=""
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-45"
+        onerror="this.style.display='none'"
+      />
+      <div
+        class="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg/90 via-bg/75 to-bg/90"
+        aria-hidden="true"
+      ></div>
+
+      <div class="relative z-10 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          data-action="status-ping"
+          class="btn-instant inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/90 px-3.5 py-1.5 text-[11px] font-extrabold tracking-[0.14em] text-primary backdrop-blur hover:border-primary/60"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true">
+            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
+            <path d="M20 3v4"></path>
+            <path d="M22 5h-4"></path>
+            <path d="M4 17v2"></path>
+            <path d="M5 18H3"></path>
+          </svg>
+          <span>ANH SHIPER CUTE</span>
+        </button>
+
+        <button
+          type="button"
+          data-action="area-ping"
+          class="btn-instant inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-surface/85 px-3 py-1.5 text-[11px] font-semibold text-muted backdrop-blur hover:border-primary/40 hover:text-white"
+        >
+          <span class="pulse-badge h-2 w-2 rounded-full bg-primary" aria-hidden="true"></span>
+          <span>Rạch Giá • Kiên Giang</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         TAB 1: ĐẶT SHIP (Home & Quick Order)
+    ====================================================================== -->
+    <main id="panel-order" role="tabpanel" aria-labelledby="tab-order" class="tab-enter mt-3 space-y-4">
+      <!-- Hero Card -->
+      <section class="overflow-hidden rounded-[28px] border border-line bg-surface shadow-[0_24px_70px_rgba(0,0,0,0.5)]">
+        <div class="relative h-[350px] w-full overflow-hidden bg-bg sm:h-[410px]">
+          <!-- Poster SVG & đồ họa dự phòng nếu ảnh chưa tải kịp -->
+          <div id="posterFallback" class="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#162812] via-[#0c150a] to-[#070b06] p-5">
+            <div class="flex items-center justify-between">
+              <span class="rounded-full border border-primary/40 bg-primary/15 px-3 py-1 text-[11px] font-extrabold tracking-[0.14em] text-primary">
+                SHIP NHANH RẠCH GIÁ
+              </span>
+              <span class="rounded-full border border-gold/40 bg-gold/15 px-3 py-1 text-[11px] font-extrabold text-gold">
+                07:00 – 00:00
+              </span>
+            </div>
+            <div class="my-auto flex items-center gap-4 py-2">
+              <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl border border-primary/40 bg-surface2 text-primary shadow-xl">
+                <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="18.5" cy="17.5" r="3.5"></circle>
+                  <circle cx="5.5" cy="17.5" r="3.5"></circle>
+                  <circle cx="15" cy="5" r="1"></circle>
+                  <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
+                </svg>
+              </div>
+              <div>
+                <p class="text-xs font-bold uppercase tracking-[0.16em] text-gold">Đơn tới là chạy ngay</p>
+                <p class="mt-1 text-2xl font-black leading-tight text-white">Cần gì cũng ship — Alo là có mặt!</p>
+                <p class="mt-1 text-xs font-medium text-muted">Ăn uống • Mua hộ • Giao nhận • Hỗ trợ đi gấp</p>
+              </div>
+            </div>
+            <div class="h-12"></div>
+          </div>
+
+          <img
+            id="heroPosterImg"
+            src="GEM_PHOTO_7E5BAFEE-FE2E-4504-A8F2-5F56875C082A_L0_001_recent_photo_D1D11432-F0B2-49FE-9F15-4A5CEE03F679.jpg"
+            alt="Poster Cần gì cũng ship Rạch Giá — Anh Shiper CuTe"
+            class="btn-instant relative z-[1] h-full w-full cursor-zoom-in object-cover object-top"
+            onload="const fb = document.getElementById('posterFallback'); if (fb) fb.style.display='none';"
+            onerror="this.style.display='none'; const fb = document.getElementById('posterFallback'); if (fb) fb.style.display='flex';"
+          />
+
+          <div class="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-bg via-transparent to-transparent" aria-hidden="true"></div>
+          <div class="absolute bottom-3 left-3 right-3 z-[3] flex items-end justify-between gap-2.5">
+            <div class="rounded-2xl border border-white/10 bg-black/75 px-3.5 py-2 backdrop-blur">
+              <p class="text-[10px] font-extrabold tracking-[0.18em] text-gold">CẦN GÌ CŨNG SHIP</p>
+              <p class="mt-0.5 text-lg font-black leading-none text-white">ANH SHIPER CUTE</p>
+            </div>
+            <div class="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                id="openPosterModalBtn"
+                class="btn-instant rounded-full border border-white/20 bg-black/80 px-3 py-1.5 text-[11px] font-extrabold text-white backdrop-blur hover:border-gold/60 hover:text-gold"
+              >
+                Xem ảnh
+              </button>
+              <button
+                type="button"
+                data-action="focus-composer"
+                class="btn-instant rounded-full bg-primary px-3.5 py-1.5 text-[11px] font-black tracking-wide text-[#071006] shadow-lg hover:brightness-105"
+              >
+                ĐẶT SHIP NHANH
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-6">
+          <h1 class="text-[clamp(30px,7vw,42px)] font-black leading-[1.08] tracking-tight [overflow-wrap:anywhere]">
+            Anh Shiper CuTe
+          </h1>
+          <p class="mt-2.5 text-[15px] font-semibold leading-relaxed text-muted [overflow-wrap:anywhere]">
+            Đơn tới là chạy, không ngại đường xa — Cần gì alo là có mặt!
+          </p>
+
+          <!-- Chips phản hồi tức thì -->
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-feedback="Cam kết giao đúng địa chỉ, ship tận nơi tại Rạch Giá!"
+              class="btn-instant inline-flex items-center gap-1.5 rounded-full bg-surface2 px-3 py-1.5 text-xs font-semibold hover:bg-[#22331f]"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-primary" aria-hidden="true">
+                <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+              <span>Ship tận nơi</span>
+            </button>
+
+            <button
+              type="button"
+              data-feedback="Nhận đơn chạy liền — giao hỏa tốc quanh Rạch Giá!"
+              class="btn-instant inline-flex items-center gap-1.5 rounded-full bg-surface2 px-3 py-1.5 text-xs font-semibold hover:bg-[#22331f]"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-gold" aria-hidden="true">
+                <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
+              </svg>
+              <span>Giao hàng nhanh</span>
+            </button>
+
+            <button
+              type="button"
+              data-feedback="Mở cửa 07:00 – 00:00 mỗi ngày tại Rạch Giá, Vĩnh Thanh & Kiên Giang!"
+              class="btn-instant inline-flex items-center gap-1.5 rounded-full bg-surface2 px-3 py-1.5 text-xs font-semibold hover:bg-[#22331f]"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-primary" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16.5 12"></polyline>
+              </svg>
+              <span>07:00 – 00:00 mỗi ngày</span>
+            </button>
+          </div>
+
+          <!-- Nút Gọi ngay & Nhắn Zalo -->
+          <div class="mt-5 grid grid-cols-2 gap-3">
+            <a
+              id="callBtn"
+              href="tel:0839190963"
+              class="btn-instant flex items-center justify-center gap-2 rounded-2xl bg-primary px-3 py-3.5 text-sm font-extrabold text-[#071006] shadow-lg shadow-primary/20 hover:brightness-105"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+              </svg>
+              <span>Gọi ngay</span>
+            </a>
+
+            <a
+              id="zaloBtn"
+              href="https://zalo.me/0839190963"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-instant flex items-center justify-center gap-2 rounded-2xl border border-line bg-[#0a6cff] px-3 py-3.5 text-sm font-extrabold text-white hover:brightness-110"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
+              </svg>
+              <span>Nhắn Zalo</span>
+            </a>
+          </div>
+
+          <!-- Khung số điện thoại & Chép số -->
+          <div class="mt-3 flex items-center gap-2 rounded-2xl border border-line bg-surface2 p-2 pl-4">
+            <div class="min-w-0 flex-1">
+              <p class="text-[11px] font-bold tracking-wide text-muted">HOTLINE / ZALO</p>
+              <input
+                id="phoneInput"
+                readonly
+                aria-label="Số điện thoại 0839.190.963"
+                class="w-full bg-transparent text-[18px] font-black tracking-wide text-white outline-none"
+                value="0839.190.963"
+              />
+            </div>
+            <button
+              id="copyBtn"
+              type="button"
+              class="btn-instant inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2.5 text-xs font-extrabold text-[#071006] hover:brightness-105"
+            >
+              <span id="copyIconWrap" class="inline-flex">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                </svg>
+              </span>
+              <span id="copyLabel">Chép số</span>
+            </button>
+          </div>
+
+          <p class="mt-3 text-center text-[13px] font-semibold text-muted">
+            Mai dô mai dô — alo là chạy!
+          </p>
+        </div>
+      </section>
+
+      <!-- Khung soạn đơn ship nhanh tương tác đầy đủ -->
+      <section id="quickOrderBox" class="rounded-[24px] border border-line bg-surface p-5 shadow-lg sm:p-6">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-extrabold tracking-[0.14em] text-primary">SOẠN ĐƠN TỨC THÌ</p>
+            <h2 class="mt-0.5 text-[18px] font-black">Đặt ship nhanh tại Rạch Giá</h2>
+          </div>
+          <button
+            id="clearOrderBtn"
+            type="button"
+            class="btn-instant rounded-xl border border-line bg-surface2 px-2.5 py-1.5 text-[11px] font-bold text-muted hover:border-primary/40 hover:text-white"
+          >
+            Xoá nội dung
+          </button>
+        </div>
+
+        <!-- Chips loại dịch vụ / mẫu nhanh -->
+        <div class="mt-3.5 flex flex-wrap gap-1.5" id="presetChips">
+          <button type="button" data-preset="Ăn Uống Ship Tận Nơi" class="btn-instant rounded-full border border-line bg-surface2 px-3 py-1 text-[11px] font-bold text-muted hover:border-primary/60 hover:text-white">
+            + Ăn uống
+          </button>
+          <button type="button" data-preset="Mua Đồ Hộ" class="btn-instant rounded-full border border-line bg-surface2 px-3 py-1 text-[11px] font-bold text-muted hover:border-primary/60 hover:text-white">
+            + Mua hộ
+          </button>
+          <button type="button" data-preset="Lấy Hàng — Giao Hàng" class="btn-instant rounded-full border border-line bg-surface2 px-3 py-1 text-[11px] font-bold text-muted hover:border-primary/60 hover:text-white">
+            + Giao hàng
+          </button>
+          <button type="button" data-preset="Không Có Xe / Cần Đi Gấp" class="btn-instant rounded-full border border-line bg-surface2 px-3 py-1 text-[11px] font-bold text-muted hover:border-gold/60 hover:text-gold">
+            + Đi gấp
+          </button>
+        </div>
+
+        <!-- Điểm lấy, điểm giao & chi tiết món/hàng -->
+        <div class="mt-3.5 grid gap-2.5 sm:grid-cols-2">
+          <div>
+            <label for="pickupInput" class="block text-[11px] font-bold text-muted">Điểm lấy hàng / mua đồ</label>
+            <input
+              id="pickupInput"
+              type="text"
+              placeholder="VD: Chợ Rạch Giá, Nguyễn Trung Trực..."
+              class="mt-1 w-full rounded-xl border border-line bg-surface2 px-3 py-2.5 text-xs font-medium text-white placeholder:text-muted/60 focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="dropoffInput" class="block text-[11px] font-bold text-muted">Điểm giao tới</label>
+            <input
+              id="dropoffInput"
+              type="text"
+              placeholder="VD: Vĩnh Thanh, Lạc Hồng, Rạch Giá..."
+              class="mt-1 w-full rounded-xl border border-line bg-surface2 px-3 py-2.5 text-xs font-medium text-white placeholder:text-muted/60 focus:border-primary focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="mt-2.5">
+          <label for="orderNoteInput" class="block text-[11px] font-bold text-muted">Món ăn / hàng hoá / ghi chú</label>
+          <input
+            id="orderNoteInput"
+            type="text"
+            placeholder="VD: 2 phần cơm tấm, 1 trà sữa, giao gấp..."
+            class="mt-1 w-full rounded-xl border border-line bg-surface2 px-3 py-2.5 text-xs font-medium text-white placeholder:text-muted/60 focus:border-primary focus:outline-none"
+          />
+        </div>
+
+        <!-- Bộ ước lượng quãng đường & phí ship tham khảo -->
+        <div class="mt-3 rounded-2xl border border-line/80 bg-bg/85 p-3">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-muted">Ước lượng quãng đường Rạch Giá:</span>
+            <span id="distanceValueLabel" class="font-black text-primary">4.0 km</span>
+          </div>
+          <input
+            id="distanceRange"
+            type="range"
+            min="1"
+            max="20"
+            step="0.5"
+            value="4"
+            aria-label="Ước lượng quãng đường km"
+            class="mt-2 h-2 w-full cursor-pointer accent-[#8bc53f]"
+          />
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2 text-[11px]">
+            <span class="text-muted">Phí tham khảo (chốt trực tiếp với shiper):</span>
+            <span id="estimateFeeLabel" class="rounded-full bg-gold/15 px-2.5 py-0.5 font-extrabold text-gold">~ 18.000đ – 22.000đ</span>
+          </div>
+        </div>
+
+        <!-- Các nút thao tác đơn -->
+        <div class="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <button
+            id="copyOrderBtn"
+            type="button"
+            class="btn-instant rounded-xl border border-line bg-surface2 px-3 py-2.5 text-xs font-extrabold text-white hover:border-primary/60"
+          >
+            Chép tin nhắn đơn
+          </button>
+          <button
+            id="saveLogOrderBtn"
+            type="button"
+            class="btn-instant rounded-xl border border-primary/50 bg-primary/15 px-3 py-2.5 text-xs font-extrabold text-primary hover:bg-primary/25"
+          >
+            Lưu vào mục Đơn
+          </button>
+          <a
+            id="sendZaloOrderBtn"
+            href="https://zalo.me/0839190963"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-instant flex items-center justify-center rounded-xl bg-[#0a6cff] px-3 py-2.5 text-xs font-extrabold text-white hover:brightness-110"
+          >
+            Mở Zalo chốt đơn
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- =====================================================================
+         TAB 2: DỊCH VỤ (Services, Commitments & Service Area)
+    ====================================================================== -->
+    <section id="panel-services" role="tabpanel" aria-labelledby="tab-services" class="tab-enter mt-3 hidden space-y-4">
+      <div class="rounded-[24px] border border-line bg-surface p-5 shadow-lg sm:p-6">
+        <p class="text-[11px] font-extrabold tracking-[0.14em] text-primary">DANH MỤC HỖ TRỢ</p>
+        <h2 class="mt-0.5 flex items-center gap-2 text-[20px] font-black">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 text-primary" aria-hidden="true">
+            <circle cx="18.5" cy="17.5" r="3.5"></circle>
+            <circle cx="5.5" cy="17.5" r="3.5"></circle>
+            <circle cx="15" cy="5" r="1"></circle>
+            <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
+          </svg>
+          <span>Cần gì cũng ship</span>
+        </h2>
+        <p class="mt-1 text-xs font-medium text-muted">
+          Chạm vào từng dịch vụ để tự điền mẫu và chuyển thẳng sang khung <strong>Đặt Ship</strong>.
+        </p>
+
+        <div class="mt-4 grid gap-3">
+          <button
+            type="button"
+            data-select-service="Ăn Uống Ship Tận Nơi"
+            data-service-note="Cơm, bún, trà sữa, cà phê — giao nóng hổi tại Rạch Giá"
+            class="btn-instant flex w-full items-start justify-between gap-3 rounded-2xl bg-surface2 p-4 text-left hover:bg-[#20301d]"
+          >
+            <div class="flex gap-3">
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bg text-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true">
+                  <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"></path>
+                  <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"></path>
+                  <path d="m2.1 21.8 6.4-6.3"></path>
+                  <path d="m19 5-7 7"></path>
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-[15px] font-extrabold [overflow-wrap:anywhere]">Ăn Uống Ship Tận Nơi</h3>
+                <p class="mt-1 text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">Cơm, bún, trà sữa, cà phê — nóng hổi tới tay.</p>
+              </div>
+            </div>
+            <span class="mt-1 shrink-0 rounded-lg bg-primary/15 px-2 py-1 text-[10px] font-extrabold text-primary">Đặt ngay →</span>
+          </button>
+
+          <button
+            type="button"
+            data-select-service="Mua Đồ Hộ"
+            data-service-note="Mua đồ hộ theo danh sách tại Rạch Giá, Vĩnh Thanh"
+            class="btn-instant flex w-full items-start justify-between gap-3 rounded-2xl bg-surface2 p-4 text-left hover:bg-[#20301d]"
+          >
+            <div class="flex gap-3">
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bg text-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true">
+                  <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
+                  <path d="M3 6h18"></path>
+                  <path d="M16 10a4 4 0 0 1-8 0"></path>
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-[15px] font-extrabold [overflow-wrap:anywhere]">Mua Đồ Hộ</h3>
+                <p class="mt-1 text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">Tiết kiệm thời gian, khỏi chen chợ, khỏi xếp hàng.</p>
+              </div>
+            </div>
+            <span class="mt-1 shrink-0 rounded-lg bg-primary/15 px-2 py-1 text-[10px] font-extrabold text-primary">Đặt ngay →</span>
+          </button>
+
+          <button
+            type="button"
+            data-select-service="Lấy Hàng — Giao Hàng"
+            data-service-note="Lấy hàng và giao nhanh, giữ hàng cẩn thận"
+            class="btn-instant flex w-full items-start justify-between gap-3 rounded-2xl bg-surface2 p-4 text-left hover:bg-[#20301d]"
+          >
+            <div class="flex gap-3">
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bg text-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true">
+                  <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path>
+                  <path d="M12 22V12"></path>
+                  <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"></path>
+                  <path d="m7.5 4.27 9 5.15"></path>
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-[15px] font-extrabold [overflow-wrap:anywhere]">Lấy Hàng — Giao Hàng</h3>
+                <p class="mt-1 text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">Đơn tới là chạy, giao nhanh, giữ hàng cẩn thận.</p>
+              </div>
+            </div>
+            <span class="mt-1 shrink-0 rounded-lg bg-primary/15 px-2 py-1 text-[10px] font-extrabold text-primary">Đặt ngay →</span>
+          </button>
+
+          <button
+            type="button"
+            data-select-service="Không Có Xe / Cần Đi Gấp"
+            data-service-note="Cần hỗ trợ đi gấp / không có xe tại Rạch Giá"
+            class="btn-instant flex w-full items-start justify-between gap-3 rounded-2xl bg-surface2 p-4 text-left hover:bg-[#20301d]"
+          >
+            <div class="flex gap-3">
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bg text-gold">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-[15px] font-extrabold [overflow-wrap:anywhere]">Không Có Xe / Cần Đi Gấp</h3>
+                <p class="mt-1 text-[13px] leading-relaxed text-muted [overflow-wrap:anywhere]">Có người hỗ trợ, alo là có mặt.</p>
+              </div>
+            </div>
+            <span class="mt-1 shrink-0 rounded-lg bg-gold/15 px-2 py-1 text-[10px] font-extrabold text-gold">Đặt ngay →</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cam kết & Khu vực phục vụ -->
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="rounded-[24px] border border-line bg-surface p-5">
+          <h2 class="text-[16px] font-black">Cam kết</h2>
+          <ul class="mt-3 space-y-2">
+            <li>
+              <button type="button" data-feedback="Cam kết giao đúng địa chỉ, ship tận nơi!" class="btn-instant flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm font-semibold hover:bg-surface2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-primary" aria-hidden="true">
+                  <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <span>Ship tận nơi</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" data-feedback="Nhận đơn chạy liền — giao hàng nhanh!" class="btn-instant flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm font-semibold hover:bg-surface2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-primary" aria-hidden="true">
+                  <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
+                </svg>
+                <span>Giao hàng nhanh</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" data-feedback="Báo giá rõ ràng, giá hữu nghị dễ thương!" class="btn-instant flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm font-semibold hover:bg-surface2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-primary" aria-hidden="true">
+                  <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path>
+                  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
+                </svg>
+                <span>Giá hữu nghị</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" data-feedback="Giữ hàng cẩn thận — uy tín tận tâm!" class="btn-instant flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm font-semibold hover:bg-surface2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-primary" aria-hidden="true">
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+                  <path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"></path>
+                  <path d="m18 15-2-2"></path>
+                  <path d="m15 18-2-2"></path>
+                </svg>
+                <span>Uy tín tận tâm</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="rounded-[24px] border border-line bg-surface p-5">
+          <h2 class="flex items-center gap-2 text-[16px] font-black">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-gold" aria-hidden="true">
+              <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <span>Khu vực phục vụ</span>
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-muted [overflow-wrap:anywhere]">
+            Rạch Giá và các khu vực lân cận — Vĩnh Thanh, TP. Rạch Giá, Kiên Giang.
+          </p>
+          <button
+            type="button"
+            data-feedback="Hoạt động 07:00 – 00:00 mỗi ngày tại Rạch Giá, Vĩnh Thanh & Kiên Giang!"
+            class="btn-instant mt-3 flex w-full items-center gap-2 rounded-xl bg-surface2 px-3 py-2.5 text-left text-[13px] font-bold hover:bg-[#22331f]"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-primary" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16.5 12"></polyline>
+            </svg>
+            <span>07:00 – 00:00 • Mỗi ngày</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         TAB 3: ĐƠN & TUYỂN (Local Order Log & Recruitment Hub)
+    ====================================================================== -->
+    <section id="panel-hub" role="tabpanel" aria-labelledby="tab-hub" class="tab-enter mt-3 hidden space-y-4">
+      <!-- Sổ đơn nháp / theo dõi nhanh tại máy -->
+      <div class="rounded-[24px] border border-line bg-surface p-5 shadow-lg sm:p-6">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-extrabold tracking-[0.14em] text-primary">NHẬT KÝ ĐƠN TRÊN THIẾT BỊ</p>
+            <h2 class="mt-0.5 text-[18px] font-black">Đơn nháp & ghi chú ship</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="goCreateOrderBtn"
+              class="btn-instant rounded-xl bg-primary px-3 py-1.5 text-[11px] font-black text-[#071006] hover:brightness-105"
+            >
+              + Tạo đơn
+            </button>
+            <button
+              type="button"
+              id="clearAllOrdersBtn"
+              class="btn-instant rounded-xl border border-line bg-surface2 px-2.5 py-1.5 text-[11px] font-bold text-muted hover:text-white"
+            >
+              Xoá hết
+            </button>
+          </div>
+        </div>
+
+        <p class="mt-1 text-xs text-muted">
+          Chạm vào trạng thái từng đơn để chuyển giữa <strong>Chờ chốt</strong> và <strong>Đã gửi</strong>.
+        </p>
+
+        <div id="orderLogList" class="mt-4 space-y-2.5"></div>
+      </div>
+
+      <!-- Thẻ Tuyển Shiper -->
+      <div class="overflow-hidden rounded-[24px] border border-gold/30 bg-[#1a1708] p-5 shadow-lg sm:p-6">
+        <p class="text-[11px] font-extrabold tracking-[0.16em] text-gold">TUYỂN SHIPPER</p>
+        <h2 class="mt-1 text-[20px] font-black leading-tight [overflow-wrap:anywhere]">Chạy cùng Anh Shiper CuTe?</h2>
+        <p class="mt-1.5 text-[13px] leading-relaxed text-muted">
+          Muốn có đơn liên tục, thu nhập ổn định tại Rạch Giá & Vĩnh Thanh thì alo ngay.
+        </p>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">Yêu cầu</h3>
+            <ul class="mt-2 space-y-2">
+              <li class="flex gap-2 text-[13px] text-[#e8e2c8]">
+                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold"></span>
+                <span>18–40 tuổi</span>
+              </li>
+              <li class="flex gap-2 text-[13px] text-[#e8e2c8]">
+                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold"></span>
+                <span>Có xe máy riêng</span>
+              </li>
+              <li class="flex gap-2 text-[13px] text-[#e8e2c8]">
+                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold"></span>
+                <span>Smartphone rành đường</span>
+              </li>
+              <li class="flex gap-2 text-[13px] text-[#e8e2c8]">
+                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold"></span>
+                <span>Thái độ tốt, thật thà</span>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="text-sm font-extrabold text-white">Quyền lợi</h3>
+            <ul class="mt-2 space-y-2">
+              <li class="flex gap-2 text-[13px] text-[#e8e2c8]">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-gold" aria-hidden="true">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                  <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                  <path d="M4 22h16"></path>
+                  <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                  <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                  <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                </svg>
+                <span>Thu nhập cao</span>
+              </li>
+              <li class="flex gap-2 text-[13px] text-[#e8e2c8]">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-gold" aria-hidden="true">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                  <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                  <path d="M4 22h16"></path>
+                  <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                  <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                  <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                </svg>
+                <span>Đơn hàng liên tục</span>
+              </li>
+              <li class="flex gap-2 text-[13px] text-[#e8e2c8]">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-gold" aria-hidden="true">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                  <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                  <path d="M4 22h16"></path>
+                  <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                  <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                  <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                </svg>
+                <span>Thưởng tuần / tháng</span>
+              </li>
+              <li class="flex gap-2 text-[13px] text-[#e8e2c8]">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 text-gold" aria-hidden="true">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                  <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                  <path d="M4 22h16"></path>
+                  <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                  <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                  <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                </svg>
+                <span>Môi trường hòa đồng</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <a
+            id="applyCallBtn"
+            href="tel:0839190963"
+            class="btn-instant flex items-center justify-center gap-2 rounded-2xl bg-gold px-3 py-3.5 text-sm font-extrabold text-[#1a1708] hover:brightness-105"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+            <span>Ứng tuyển: 0839.190.963</span>
+          </a>
+
+          <button
+            id="copyApplyBtn"
+            type="button"
+            class="btn-instant flex items-center justify-center gap-2 rounded-2xl border border-gold/40 bg-[#27220c] px-3 py-3.5 text-sm font-extrabold text-gold hover:bg-[#322c10]"
+          >
+            <span>Chép mẫu đăng ký shipper</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-6 text-center">
+      <p class="text-[12px] font-bold tracking-wide text-muted">ANH SHIPER CUTE • RẠCH GIÁ — KIÊN GIANG</p>
+      <p class="mt-1 text-[12px] text-muted">Cần gì cũng ship — Đơn tới là chạy.</p>
+    </footer>
+  </div>
+
+  <!-- Thanh điều hướng dưới cùng (Bottom Navigation Bar) -->
+  <nav
+    aria-label="Điều hướng chính"
+    class="fixed bottom-0 left-0 right-0 z-40 border-t border-line bg-surface/95 backdrop-blur-md"
+  >
+    <div class="mx-auto grid max-w-[560px] grid-cols-3 gap-1.5 px-2.5 py-2">
+      <button
+        id="tab-order"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        data-tab-target="order"
+        class="btn-instant flex flex-col items-center justify-center gap-1 rounded-2xl bg-primary px-2 py-2 text-xs font-black text-[#071006]"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+          <circle cx="18.5" cy="17.5" r="3.5"></circle>
+          <circle cx="5.5" cy="17.5" r="3.5"></circle>
+          <circle cx="15" cy="5" r="1"></circle>
+          <path d="M12 17.5V14l-3-3 4-3 2 3h2"></path>
+        </svg>
+        <span>Đặt Ship</span>
+      </button>
+
+      <button
+        id="tab-services"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        data-tab-target="services"
+        class="btn-instant flex flex-col items-center justify-center gap-1 rounded-2xl bg-surface2 px-2 py-2 text-xs font-extrabold text-muted hover:text-white"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
+          <path d="M3 6h18"></path>
+          <path d="M16 10a4 4 0 0 1-8 0"></path>
+        </svg>
+        <span>Dịch Vụ</span>
+      </button>
+
+      <button
+        id="tab-hub"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        data-tab-target="hub"
+        class="btn-instant relative flex flex-col items-center justify-center gap-1 rounded-2xl bg-surface2 px-2 py-2 text-xs font-extrabold text-muted hover:text-white"
+      >
+        <span id="orderBadgeCount" class="absolute right-3 top-1.5 rounded-full bg-gold px-1.5 py-0.2 text-[10px] font-black text-[#1a1708]">0</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>Đơn & Tuyển</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal xem poster đầy đủ -->
+  <div
+    id="posterModal"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Poster dịch vụ ship Rạch Giá"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 backdrop-blur-sm"
+  >
+    <div class="relative flex max-h-[92vh] w-full max-w-[460px] flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl">
+      <div class="flex items-center justify-between border-b border-line px-4 py-3">
+        <span class="text-xs font-extrabold tracking-wide text-primary">POSTER DỊCH VỤ SHIP RẠCH GIÁ</span>
+        <button
+          id="closePosterModalBtn"
+          type="button"
+          class="btn-instant rounded-xl border border-line bg-surface2 px-3 py-1 text-xs font-extrabold text-white hover:border-primary/50"
+        >
+          Đóng
+        </button>
+      </div>
+      <div id="posterModalBody" class="overflow-y-auto bg-bg p-2">
+        <img
+          src="GEM_PHOTO_7E5BAFEE-FE2E-4504-A8F2-5F56875C082A_L0_001_recent_photo_D1D11432-F0B2-49FE-9F15-4A5CEE03F679.jpg"
+          alt="Poster Cần gì cũng ship Rạch Giá"
+          class="h-auto w-full rounded-2xl object-contain"
+          onerror="this.style.display='none'; const m = document.getElementById('posterModalFallback'); if (m) m.classList.remove('hidden');"
+        />
+        <div id="posterModalFallback" class="hidden rounded-2xl border border-line bg-surface2 p-6 text-center">
+          <p class="text-sm font-black text-primary">ANH SHIPER CUTE — RẠCH GIÁ</p>
+          <p class="mt-1.5 text-xs text-muted">Cần gì cũng ship (Ăn uống • Mua hộ • Giao hàng • Đi gấp) • 07:00 – 00:00</p>
+          <p class="mt-2 text-xs font-extrabold text-gold">Hotline / Zalo: 0839.190.963</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // Hằng số thương hiệu & lưu trữ an toàn
+      const RAW_PHONE = '0839190963';
+      const DISPLAY_PHONE = '0839.190.963';
+      const ZALO_URL = 'https://zalo.me/0839190963';
+      const STORAGE_KEY = 'anh_shiper_cute_orders_v1';
+
+      // Tham chiếu DOM an toàn
+      const toastEl = document.getElementById('toast');
+      const toastTextEl = document.getElementById('toastText');
+      const toastDotEl = document.getElementById('toastDot');
+      const phoneInputEl = document.getElementById('phoneInput');
+      const copyBtnEl = document.getElementById('copyBtn');
+      const copyLabelEl = document.getElementById('copyLabel');
+      const copyIconWrapEl = document.getElementById('copyIconWrap');
+
+      const pickupInputEl = document.getElementById('pickupInput');
+      const dropoffInputEl = document.getElementById('dropoffInput');
+      const orderNoteInputEl = document.getElementById('orderNoteInput');
+      const distanceRangeEl = document.getElementById('distanceRange');
+      const distanceValueLabelEl = document.getElementById('distanceValueLabel');
+      const estimateFeeLabelEl = document.getElementById('estimateFeeLabel');
+      const sendZaloOrderBtnEl = document.getElementById('sendZaloOrderBtn');
+
+      const orderLogListEl = document.getElementById('orderLogList');
+      const orderBadgeCountEl = document.getElementById('orderBadgeCount');
+
+      let activeServiceType = '';
+      let toastTimer = null;
+      let copyResetTimer = null;
+      let ordersState = [];
+
+      // Tạo hiệu ứng nhấn nút tức thì
+      function pulseElement(el) {
+        if (!el) return;
+        el.classList.remove('btn-pop');
+        void el.offsetWidth;
+        el.classList.add('btn-pop');
+      }
+
+      // Hiển thị thông báo nổi tiếng Việt
+      function showInstantToast(message, tone = 'primary') {
+        if (!toastEl || !toastTextEl) return;
+        toastTextEl.textContent = message;
+        if (toastDotEl) {
+          toastDotEl.className = `h-2 w-2 shrink-0 rounded-full ${
+            tone === 'gold' ? 'bg-gold' : tone === 'blue' ? 'bg-[#0a6cff]' : 'bg-primary'
+          }`;
+        }
+        toastEl.classList.remove('opacity-0', 'translate-y-4');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+          toastEl.classList.add('opacity-0', 'translate-y-4');
+        }, 2400);
+      }
+
+      // Sao chép văn bản có dự phòng execCommand cho môi trường hạn chế
+      function copyToClipboard(text, fallbackInput) {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).catch(() => {});
+          }
+        } catch (_) {
+          // Bỏ qua lỗi quyền clipboard
+        }
+
+        let copied = false;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          copied = document.execCommand('copy');
+          ta.remove();
+        } catch (_) {
+          copied = false;
+        }
+
+        if (!copied && fallbackInput) {
+          try {
+            fallbackInput.focus();
+            fallbackInput.select();
+            copied = document.execCommand('copy');
+          } catch (_) {
+            copied = false;
+          }
+        }
+        return copied;
+      }
+
+      // Cập nhật trạng thái nút "Chép số"
+      function setCopiedState(active) {
+        if (!copyLabelEl || !copyIconWrapEl) return;
+        if (active) {
+          copyLabelEl.textContent = 'Đã chép';
+          copyIconWrapEl.innerHTML =
+            '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>';
+          clearTimeout(copyResetTimer);
+          copyResetTimer = setTimeout(() => setCopiedState(false), 1800);
+        } else {
+          copyLabelEl.textContent = 'Chép số';
+          copyIconWrapEl.innerHTML =
+            '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>';
+        }
+      }
+
+      // Định dạng tiền VND gọn gàng
+      function formatVnd(amount) {
+        try {
+          return `${Math.round(amount).toLocaleString('vi-VN')}đ`;
+        } catch (_) {
+          return `${Math.round(amount)}đ`;
+        }
+      }
+
+      // Cập nhật hiển thị quãng đường & phí ship tham khảo quanh Rạch Giá
+      function updateFeeEstimate() {
+        if (!distanceRangeEl || !distanceValueLabelEl || !estimateFeeLabelEl) return;
+        const km = parseFloat(distanceRangeEl.value) || 4;
+        distanceValueLabelEl.textContent = `${km.toFixed(1).replace(/\.0$/, '')} km`;
+
+        // Công thức tham khảo nội thành Rạch Giá / Vĩnh Thanh
+        const baseMin = km <= 2 ? 12000 : 12000 + (km - 2) * 3500;
+        const minFee = Math.round(baseMin / 1000) * 1000;
+        const maxFee = minFee + 5000;
+        estimateFeeLabelEl.textContent = `~ ${formatVnd(minFee)} – ${formatVnd(maxFee)}`;
+      }
+
+      // Ghép nội dung tin nhắn đặt ship hoàn chỉnh
+      function buildOrderMessage() {
+        const pickup = (pickupInputEl?.value || '').trim();
+        const dropoff = (dropoffInputEl?.value || '').trim();
+        const note = (orderNoteInputEl?.value || '').trim();
+        const km = distanceRangeEl ? parseFloat(distanceRangeEl.value) || 4 : 4;
+
+        const parts = ['Anh Shiper CuTe ơi, mình đặt ship tại Rạch Giá'];
+        if (activeServiceType) parts.push(`Dịch vụ: ${activeServiceType}`);
+        if (pickup) parts.push(`Điểm lấy: ${pickup}`);
+        if (dropoff) parts.push(`Điểm giao: ${dropoff}`);
+        if (note) parts.push(`Chi tiết: ${note}`);
+        parts.push(`Quãng đường ước tính: ~${km} km`);
+
+        return parts.join(' | ');
+      }
+
+      // Đọc & lưu nhật ký đơn an toàn qua localStorage
+      function loadOrders() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveOrders(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        } catch (_) {
+          // Bỏ qua nếu bộ nhớ đầy hoặc bị chặn
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Render danh sách đơn nháp trên thiết bị
+      function renderOrders() {
+        if (!orderLogListEl) return;
+        if (orderBadgeCountEl) {
+          orderBadgeCountEl.textContent = String(ordersState.length);
+        }
+
+        if (ordersState.length === 0) {
+          orderLogListEl.innerHTML =
+            '<div class="rounded-2xl border border-dashed border-line bg-bg/70 p-4 text-center text-xs text-muted">Chưa có đơn nháp nào. Soạn đơn ở tab <strong>Đặt Ship</strong> rồi bấm <strong>Lưu vào mục Đơn</strong> để lưu tại đây.</div>';
+          return;
+        }
+
+        orderLogListEl.innerHTML = ordersState
+          .map((item) => {
+            const isSent = item.status === 'sent';
+            return `
+              <div data-order-id="${escapeHtml(item.id)}" class="rounded-2xl border border-line bg-surface2 p-3.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <span class="inline-block rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-extrabold text-primary">
+                      ${escapeHtml(item.service || 'Ship nhanh Rạch Giá')}
+                    </span>
+                    <p class="mt-1.5 text-xs font-bold text-white [overflow-wrap:anywhere]">${escapeHtml(item.summary)}</p>
+                    <p class="mt-1 text-[11px] text-muted">${escapeHtml(item.timeLabel || 'Vừa tạo')}</p>
+                  </div>
+                  <div class="flex shrink-0 flex-col items-end gap-1.5">
+                    <button
+                      type="button"
+                      data-toggle-order="${escapeHtml(item.id)}"
+                      class="btn-instant rounded-full px-2.5 py-1 text-[10px] font-extrabold ${
+                        isSent
+                          ? 'bg-primary text-[#071006]'
+                          : 'border border-gold/40 bg-gold/15 text-gold'
+                      }"
+                    >
+                      ${isSent ? 'Đã gửi' : 'Chờ chốt'}
+                    </button>
+                    <button
+                      type="button"
+                      data-delete-order="${escapeHtml(item.id)}"
+                      class="btn-instant rounded-lg px-2 py-0.5 text-[10px] font-bold text-muted hover:text-white"
+                    >
+                      Xoá
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // Chuyển tab mượt mà giữa Đặt Ship / Dịch Vụ / Đơn & Tuyển
+      function switchTab(targetTab) {
+        const validTabs = ['order', 'services', 'hub'];
+        const chosen = validTabs.includes(targetTab) ? targetTab : 'order';
+
+        const panels = {
+          order: document.getElementById('panel-order'),
+          services: document.getElementById('panel-services'),
+          hub: document.getElementById('panel-hub'),
+        };
+
+        const tabs = {
+          order: document.getElementById('tab-order'),
+          services: document.getElementById('tab-services'),
+          hub: document.getElementById('tab-hub'),
+        };
+
+        validTabs.forEach((key) => {
+          const panel = panels[key];
+          const tabBtn = tabs[key];
+          const isActive = key === chosen;
+
+          if (panel) {
+            if (isActive) {
+              panel.classList.remove('hidden');
+              panel.classList.remove('tab-enter');
+              void panel.offsetWidth;
+              panel.classList.add('tab-enter');
+            } else {
+              panel.classList.add('hidden');
+            }
+          }
+
+          if (tabBtn) {
+            tabBtn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            if (isActive) {
+              tabBtn.className =
+                'btn-instant relative flex flex-col items-center justify-center gap-1 rounded-2xl bg-primary px-2 py-2 text-xs font-black text-[#071006]';
+            } else {
+              tabBtn.className =
+                'btn-instant relative flex flex-col items-center justify-center gap-1 rounded-2xl bg-surface2 px-2 py-2 text-xs font-extrabold text-muted hover:text-white';
+            }
+          }
+        });
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // Gắn sự kiện chuyển tab ở thanh điều hướng dưới
+      document.querySelectorAll('[data-tab-target]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          pulseElement(btn);
+          const target = btn.getAttribute('data-tab-target') || 'order';
+          switchTab(target);
+        });
+      });
+
+      // Chép số điện thoại hotline
+      copyBtnEl?.addEventListener('click', () => {
+        pulseElement(copyBtnEl);
+        const val = phoneInputEl?.value || DISPLAY_PHONE;
+        copyToClipboard(RAW_PHONE, phoneInputEl);
+        setCopiedState(true);
+        showInstantToast(`Đã sao chép số ${val}!`, 'primary');
+      });
+
+      // Gọi ngay & ứng tuyển
+      document.getElementById('callBtn')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        showInstantToast(`Đang mở cuộc gọi ${DISPLAY_PHONE}…`, 'primary');
+      });
+
+      document.getElementById('applyCallBtn')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        showInstantToast(`Đang gọi ứng tuyển shipper ${DISPLAY_PHONE}…`, 'gold');
+      });
+
+      // Nhắn Zalo trực tiếp
+      document.getElementById('zaloBtn')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        showInstantToast('Đang mở Zalo Anh Shiper CuTe…', 'blue');
+      });
+
+      // Thanh trượt ước lượng khoảng cách & phí ship
+      distanceRangeEl?.addEventListener('input', updateFeeEstimate);
+
+      // Các nút chip preset nhanh trong khung soạn đơn
+      document.querySelectorAll('#presetChips [data-preset]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          pulseElement(chip);
+          const preset = chip.getAttribute('data-preset') || '';
+          activeServiceType = preset;
+          if (orderNoteInputEl && !orderNoteInputEl.value.trim()) {
+            orderNoteInputEl.value = `${preset} tại Rạch Giá`;
+          }
+          showInstantToast(`Đã chọn dịch vụ: ${preset}`, 'primary');
+        });
+      });
+
+      // Chọn dịch vụ từ tab Dịch Vụ -> điền sẵn & chuyển về tab Đặt Ship
+      document.querySelectorAll('[data-select-service]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          pulseElement(btn);
+          const serviceName = btn.getAttribute('data-select-service') || '';
+          const serviceNote = btn.getAttribute('data-service-note') || '';
+          activeServiceType = serviceName;
+          if (orderNoteInputEl) {
+            orderNoteInputEl.value = serviceNote || serviceName;
+          }
+          switchTab('order');
+          setTimeout(() => {
+            document.getElementById('quickOrderBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            orderNoteInputEl?.focus();
+          }, 120);
+          showInstantToast(`Đã chọn "${serviceName}" — điền thêm điểm lấy/giao nhé!`, 'primary');
+        });
+      });
+
+      // Nút cuộn tới khung soạn đơn từ Hero
+      document.querySelector('[data-action="focus-composer"]')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        switchTab('order');
+        setTimeout(() => {
+          document.getElementById('quickOrderBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          pickupInputEl?.focus();
+        }, 120);
+        showInstantToast('Sẵn sàng nhận đơn ship tại Rạch Giá!', 'primary');
+      });
+
+      // Nút tạo đơn mới từ tab Đơn & Tuyển
+      document.getElementById('goCreateOrderBtn')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        switchTab('order');
+        setTimeout(() => {
+          document.getElementById('quickOrderBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          pickupInputEl?.focus();
+        }, 120);
+      });
+
+      // Xoá nội dung khung soạn đơn
+      document.getElementById('clearOrderBtn')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        activeServiceType = '';
+        if (pickupInputEl) pickupInputEl.value = '';
+        if (dropoffInputEl) dropoffInputEl.value = '';
+        if (orderNoteInputEl) orderNoteInputEl.value = '';
+        if (distanceRangeEl) {
+          distanceRangeEl.value = '4';
+          updateFeeEstimate();
+        }
+        showInstantToast('Đã xoá nội dung đơn nhanh', 'primary');
+      });
+
+      // Chép tin nhắn đặt ship
+      document.getElementById('copyOrderBtn')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        const msg = buildOrderMessage();
+        copyToClipboard(msg, orderNoteInputEl);
+        showInstantToast('Đã sao chép tin nhắn đặt ship!', 'primary');
+      });
+
+      // Lưu đơn vào nhật ký cục bộ
+      document.getElementById('saveLogOrderBtn')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        const pickup = (pickupInputEl?.value || '').trim();
+        const dropoff = (dropoffInputEl?.value || '').trim();
+        const note = (orderNoteInputEl?.value || '').trim();
+        const km = distanceRangeEl ? parseFloat(distanceRangeEl.value) || 4 : 4;
+
+        const summaryText =
+          [pickup && `Lấy: ${pickup}`, dropoff && `Giao: ${dropoff}`, note]
+            .filter(Boolean)
+            .join(' • ') || `Đơn ship nhanh (~${km} km) tại Rạch Giá`;
+
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+
+        const newOrder = {
+          id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          service: activeServiceType || 'Ship nhanh Rạch Giá',
+          summary: summaryText,
+          status: 'pending',
+          timeLabel: `Lưu lúc ${hh}:${mm} • ~${km} km`,
+        };
+
+        ordersState = [newOrder, ...ordersState].slice(0, 20);
+        saveOrders(ordersState);
+        renderOrders();
+        showInstantToast('Đã lưu đơn vào mục Đơn & Tuyển!', 'primary');
+      });
+
+      // Mở Zalo chốt đơn (đồng thời chép tin nhắn sẵn để dán nhanh)
+      sendZaloOrderBtnEl?.addEventListener('click', () => {
+        pulseElement(sendZaloOrderBtnEl);
+        const msg = buildOrderMessage();
+        copyToClipboard(msg, orderNoteInputEl);
+        if (sendZaloOrderBtnEl) {
+          sendZaloOrderBtnEl.setAttribute('href', ZALO_URL);
+        }
+        showInstantToast('Đã chép đơn & đang mở Zalo…', 'blue');
+      });
+
+      // Tương tác bật/tắt trạng thái hoặc xoá từng đơn trong danh sách
+      orderLogListEl?.addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-order]');
+        if (toggleBtn) {
+          const id = toggleBtn.getAttribute('data-toggle-order');
+          ordersState = ordersState.map((item) =>
+            item.id === id ? { ...item, status: item.status === 'sent' ? 'pending' : 'sent' } : item
+          );
+          saveOrders(ordersState);
+          renderOrders();
+          showInstantToast('Đã cập nhật trạng thái đơn', 'primary');
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-delete-order]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-delete-order');
+          ordersState = ordersState.filter((item) => item.id !== id);
+          saveOrders(ordersState);
+          renderOrders();
+          showInstantToast('Đã xoá đơn khỏi danh sách', 'gold');
+        }
+      });
+
+      // Xoá toàn bộ đơn nháp
+      document.getElementById('clearAllOrdersBtn')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        ordersState = [];
+        saveOrders(ordersState);
+        renderOrders();
+        showInstantToast('Đã xoá toàn bộ đơn nháp', 'gold');
+      });
+
+      // Chép mẫu đăng ký shipper
+      document.getElementById('copyApplyBtn')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        const applyText = `Ứng tuyển shipper cùng Anh Shiper CuTe tại Rạch Giá (18–40 tuổi, có xe máy riêng, smartphone rành đường, thái độ tốt, thật thà). SĐT liên hệ: ${DISPLAY_PHONE}`;
+        copyToClipboard(applyText, null);
+        showInstantToast('Đã sao chép mẫu đăng ký shipper!', 'gold');
+      });
+
+      // Modal xem poster đầy đủ
+      const posterModalEl = document.getElementById('posterModal');
+      const openPosterModalBtn = document.getElementById('openPosterModalBtn');
+      const closePosterModalBtn = document.getElementById('closePosterModalBtn');
+      const heroPosterImgEl = document.getElementById('heroPosterImg');
+
+      function openPosterModal() {
+        if (!posterModalEl) return;
+        posterModalEl.classList.remove('hidden');
+        posterModalEl.classList.add('flex');
+        showInstantToast('Đang mở poster đầy đủ', 'gold');
+      }
+
+      function closePosterModal() {
+        if (!posterModalEl) return;
+        posterModalEl.classList.add('hidden');
+        posterModalEl.classList.remove('flex');
+      }
+
+      openPosterModalBtn?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        openPosterModal();
+      });
+      heroPosterImgEl?.addEventListener('click', openPosterModal);
+      closePosterModalBtn?.addEventListener('click', closePosterModal);
+      posterModalEl?.addEventListener('click', (e) => {
+        if (e.target === posterModalEl) closePosterModal();
+      });
+
+      // Phản hồi tức thì cho các badge & mục cam kết
+      document.querySelectorAll('[data-feedback]').forEach((el) => {
+        el.addEventListener('click', () => {
+          pulseElement(el);
+          const msg = el.getAttribute('data-feedback') || 'Anh Shiper CuTe luôn sẵn sàng!';
+          showInstantToast(msg, 'primary');
+        });
+      });
+
+      document.querySelector('[data-action="status-ping"]')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        showInstantToast('Anh Shiper CuTe — Đơn tới là chạy ngay!', 'primary');
+      });
+
+      document.querySelector('[data-action="area-ping"]')?.addEventListener('click', (e) => {
+        pulseElement(e.currentTarget);
+        showInstantToast('Phục vụ Rạch Giá, Vĩnh Thanh & khu vực lân cận', 'primary');
+      });
+
+      // Khởi tạo trạng thái ban đầu
+      updateFeeEstimate();
+      ordersState = loadOrders();
+      renderOrders();
+    })();
+  </script>
+</body>
+</html>

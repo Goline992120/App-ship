@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --color-bg: #070b06;
+  --color-surface: #111a10;
+  --color-surface2: #182416;
+  --color-line: #2c3d24;
+  --color-primary: #8bc53f;
+  --color-primary-dark: #4f8a1d;
+  --color-gold: #f2c94c;
+  --color-muted: #b8c7a8;
+}
+
+@layer base {
+  html {
+    background-color: #070b06;
+    color: #f3f6ec;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: #070b06;
+    color: #f3f6ec;
+    font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.btn-instant {
+  transition:
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 140ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.btn-instant:active {
+  transform: scale(0.97);
+  filter: brightness(0.94);
+}
+
+.tab-enter {
+  animation: fadeSlideUp 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .btn-instant,
+  .tab-enter {
+    animation: none;
+    transition: none;
+  }
+}
