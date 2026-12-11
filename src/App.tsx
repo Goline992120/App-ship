@@ -11,6 +11,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { OrderHubSection } from './components/OrderHubSection';
 import { POSTER_IMAGE_SRC, PosterArtwork } from './components/PosterArtwork';
 import { PosterModal } from './components/PosterModal';
@@ -596,6 +597,7 @@ export default function App() {
         onCallClick={() => showToast(`Đang mở cuộc gọi ${DISPLAY_PHONE}…`, 'primary')}
         onZaloClick={() => showToast('Đang mở Zalo Anh Shiper CuTe…', 'blue')}
       />
+      <SpeedInsights />
     </div>
   );
 }
