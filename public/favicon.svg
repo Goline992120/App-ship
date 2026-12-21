@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="gl-stroke" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#86FF2E"/>
+      <stop offset="100%" stop-color="#22C55E"/>
+    </linearGradient>
+    <linearGradient id="gl-bolt" x1="36" y1="24" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#7CFF2B"/>
+      <stop offset="100%" stop-color="#39FF14"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#040805" stroke="url(#gl-stroke)" stroke-width="5"/>
+  <!-- Speed lines -->
+  <path d="M18 52H36M14 64H30M20 76H34" stroke="#39FF14" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+  <!-- Stylized G + Delivery Arrow -->
+  <path d="M88 41C81.8 34.4 73 30.5 63.2 30.5C44.4 30.5 29.5 45.4 29.5 64C29.5 82.6 44.4 97.5 63.2 97.5C80.8 97.5 94.8 84.5 96.5 67.6H66.5" stroke="url(#gl-bolt)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M77 56L93 67.5L77 79" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

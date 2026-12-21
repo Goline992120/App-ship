@@ -36,7 +36,7 @@ export function PersonalShopperScreen({
   const [area, setArea] = useState<string>('TP Rạch Giá');
   const [recipientType, setRecipientType] = useState<'self' | 'other'>('self');
   const [address, setAddress] = useState<string>(prefillAddress);
-  const [phone, setPhone] = useState<string>(profile.phone);
+  const [phone, setPhone] = useState<string>('');
   const [recipientName, setRecipientName] = useState<string>('');
   const [recipientPhone, setRecipientPhone] = useState<string>('');
   const [requestText, setRequestText] = useState<string>(prefillRequest);
@@ -189,14 +189,15 @@ export function PersonalShopperScreen({
         {/* Phone */}
         <div>
           <label htmlFor="shopper-phone" className="block text-sm font-bold text-ink">
-            Số điện thoại liên hệ
+            Số điện thoại nhận hàng / liên hệ
           </label>
           <input
             id="shopper-phone"
             type="tel"
+            inputMode="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="Điền số điện thoại liên hệ"
+            placeholder="Nhập số điện thoại của bạn"
             className="mt-1.5 min-h-[46px] w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none"
           />
         </div>

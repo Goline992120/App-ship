@@ -1,5 +1,6 @@
 import { Download, Smartphone, X } from 'lucide-react';
 import { GOLINE_BRAND } from '../data/rachGiaData';
+import { BrandLogo } from './BrandLogo';
 
 interface LogoExportModalProps {
   open: boolean;
@@ -26,17 +27,17 @@ export function LogoExportModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Logo và cài đặt ứng dụng Goline Shipper"
+      aria-label="Logo và cài đặt ứng dụng GoLine Shipper"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
     >
-      <div className="sheet-enter cyber-card w-full max-w-md rounded-t-3xl p-5 sm:rounded-3xl sm:p-6">
+      <div className="sheet-enter cyber-card max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl sm:p-6">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-lg font-bold tracking-wide text-brand">
-              Logo & Đóng gói App
+              Logo &amp; Đóng gói App
             </h2>
             <p className="text-xs text-muted">
               {GOLINE_BRAND.name} · {GOLINE_BRAND.ownerAlias} · {GOLINE_BRAND.displayPhone}
@@ -53,27 +54,40 @@ export function LogoExportModal({
         </div>
 
         <div className="mt-4 flex flex-col items-center rounded-2xl border border-brand/30 bg-canvas p-5">
-          <div className="cyber-glow h-56 w-56 overflow-hidden rounded-3xl border border-brand/60 bg-black sm:h-64 sm:w-64">
-            <img
-              src={GOLINE_BRAND.logoSrc}
-              alt="Logo chính thức Goline Shipper"
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover"
-            />
+          <BrandLogo variant="emblem" size="xl" glow />
+
+          <div className="mt-4 flex w-full items-center justify-center gap-3 rounded-xl border border-line bg-surface-alt px-3 py-2.5">
+            <BrandLogo variant="svg" size="sm" />
+            <div className="min-w-0 text-left">
+              <p className="text-xs font-bold text-ink">Biểu tượng Vector SVG</p>
+              <p className="text-[11px] text-muted">Sắc nét ở favicon 16–32px &amp; header</p>
+            </div>
           </div>
+
           <p className="mt-3 text-center text-xs leading-relaxed text-muted">
-            Biểu tượng chính thức hiển thị khi thêm <strong className="text-ink">GolineShip</strong> vào màn hình chính hoặc chia sẻ đường link ứng dụng.
+            Bộ icon chính thức đã đồng bộ cho màn hình chính (<strong className="text-ink">GoLine</strong>), Android adaptive maskable và thẻ chia sẻ Zalo/Facebook.
           </p>
 
-          <a
-            href={GOLINE_BRAND.logoSrc}
-            download="goline-shipper-logo.png"
-            onClick={onDownloadLogo}
-            className="btn-instant mt-4 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-3 text-sm font-extrabold text-[#030A04] hover:bg-brand-hover"
-          >
-            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Tải hình logo app (.png)</span>
-          </a>
+          <div className="mt-4 grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
+            <a
+              href={GOLINE_BRAND.logoSrc}
+              download="goline-shipper-512.png"
+              onClick={onDownloadLogo}
+              className="btn-instant inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-brand px-4 py-2.5 text-xs font-extrabold text-[#030A04] hover:bg-brand-hover"
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Tải PNG (512px)</span>
+            </a>
+            <a
+              href={GOLINE_BRAND.logoSvgSrc}
+              download="goline-shipper-icon.svg"
+              onClick={onDownloadLogo}
+              className="btn-instant inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-brand/50 bg-brand-soft px-4 py-2.5 text-xs font-bold text-brand hover:bg-[#173d1b]"
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Tải SVG Vector</span>
+            </a>
+          </div>
         </div>
 
         {!isInstalled && (
@@ -89,7 +103,7 @@ export function LogoExportModal({
                 onClick={onInstallPwa}
                 className="btn-instant mt-3 flex min-h-[44px] w-full items-center justify-center rounded-xl border border-brand/60 bg-brand-soft px-4 text-xs font-bold text-brand hover:bg-brand hover:text-[#030A04]"
               >
-                Cài đặt Goline Shipper ngay
+                Cài đặt GoLine Shipper ngay
               </button>
             ) : isIOS ? (
               <ol className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-muted">
@@ -101,7 +115,7 @@ export function LogoExportModal({
               <ol className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-muted">
                 <li>1. Chạm menu <strong className="text-ink">⋮</strong> ở góc trên trình duyệt <strong className="text-ink">Chrome</strong>.</li>
                 <li>2. Chọn <strong className="text-brand">Thêm vào màn hình chính</strong> hoặc <strong className="text-brand">Cài đặt ứng dụng</strong>.</li>
-                <li>3. Xác nhận để lưu biểu tượng <strong className="text-ink">GolineShip</strong>.</li>
+                <li>3. Xác nhận để lưu biểu tượng <strong className="text-ink">GoLine</strong>.</li>
               </ol>
             )}
           </div>

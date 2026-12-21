@@ -1,0 +1,19 @@
+{
+  "app": {
+    "title": "Goline Shipper",
+    "headerColor": "#040805",
+    "textColor": "white",
+    "leftButton": "back",
+    "statusBar": "transparent",
+    "actionBarHidden": true,
+    "hideAndroidBottomNavigationBar": false,
+    "hideIOSSafeAreaBottom": false
+  },
+  "debug": false,
+  "listCSS": [],
+  "listSyncJS": [],
+  "listAsyncJS": [],
+  "pages": [
+    "pages/index"
+  ]
+}

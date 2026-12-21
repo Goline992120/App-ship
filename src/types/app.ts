@@ -3,8 +3,7 @@ export type TabKey = 'home' | 'history' | 'news' | 'account';
 export type AppScreen =
   | TabKey
   | 'food_discovery'
-  | 'personal_shopper'
-  | 'owner_info';
+  | 'personal_shopper';
 
 export type StoreCategory = 'food' | 'drink' | 'snack';
 
@@ -144,6 +143,14 @@ export interface OwnerConfig {
   dispatchEmail?: string;
 }
 
+export type OrderWebhookStatus = 'idle' | 'sending' | 'sent' | 'failed';
+
+export interface ZmpUserInfo {
+  id: string;
+  name: string;
+  avatar?: string;
+}
+
 export interface LiveOrderEvent {
   id: string;
   code: string;
@@ -165,3 +172,4 @@ export interface ToastState {
   tone: 'brand' | 'success' | 'danger' | 'neutral';
   visible: boolean;
 }
+

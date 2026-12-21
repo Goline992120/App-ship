@@ -2,21 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, PhoneCall } from 'lucide-react';
 import { AccountScreen } from './components/AccountScreen';
 import { BottomNav } from './components/BottomNav';
+import { BrandLogo } from './components/BrandLogo';
 import { FareCalculatorModal } from './components/FareCalculatorModal';
 import { FeeFormulaModal } from './components/FeeFormulaModal';
 import { FoodDiscoveryScreen } from './components/FoodDiscoveryScreen';
 import { HistoryScreen } from './components/HistoryScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { LogoExportModal } from './components/LogoExportModal';
+import { ManualCopyModal } from './components/ManualCopyModal';
 import { NewsScreen } from './components/NewsScreen';
 import { OrderReceiptModal } from './components/OrderReceiptModal';
-import { OwnerInfoScreen } from './components/OwnerInfoScreen';
 import { PersonalShopperScreen } from './components/PersonalShopperScreen';
 import { QuickActionSheet } from './components/QuickActionSheet';
 import { StoreMenuDrawer } from './components/StoreMenuDrawer';
 import {
   APP_IMAGES,
-  DEFAULT_OWNER_CONFIG,
   DEFAULT_PROFILE,
   DEFAULT_SAVED_ADDRESSES,
   GOLINE_BRAND,
@@ -26,12 +26,18 @@ import {
   RACH_GIA_WARDS,
 } from './data/rachGiaData';
 import { usePWAInstall } from './hooks/usePWAInstall';
-import { dispatchOrderToServer } from './services/ownerApi';
+import { sendOrderWebhook } from './services/apiClient';
 import { fetchLiveNearbyPlaces } from './services/placesApi';
 import {
-  buildOrderDispatchText,
-  buildZaloOrderUrl,
-  copyTextQuietly,
+  getZmpUserProfileSafe,
+  isRunningInZaloMiniApp,
+  shareOrderSafely,
+} from './services/zmpAdapter';
+import {
+  buildOrderZaloMessage,
+  copyTextSafely,
+  copyTextSync,
+  openZaloChatSafely,
 } from './utils/dispatch';
 import {
   AppScreen,
@@ -40,7 +46,7 @@ import {
   MenuItem,
   NewsItem,
   OrderRecord,
-  OwnerConfig,
+  OrderWebhookStatus,
   SavedAddress,
   Store,
   TabKey,
@@ -54,13 +60,11 @@ import {
   formatCurrentTimeHHMM,
   loadLivePlacesCache,
   loadOrders,
-  loadOwnerConfig,
   loadProfile,
   loadSavedAddresses,
   loadUserLocation,
   saveLivePlacesCache,
   saveOrders,
-  saveOwnerConfig,
   saveProfile,
   saveSavedAddresses,
   saveUserLocation,
@@ -138,9 +142,6 @@ export default function App() {
   const [addresses, setAddresses] = useState<SavedAddress[]>(() =>
     loadSavedAddresses(DEFAULT_SAVED_ADDRESSES),
   );
-  const [ownerConfig, setOwnerConfig] = useState<OwnerConfig>(() =>
-    loadOwnerConfig(DEFAULT_OWNER_CONFIG),
-  );
   const [orders, setOrders] = useState<OrderRecord[]>(() => loadOrders(INITIAL_ORDERS));
   const [userLocation, setUserLocation] = useState<UserLocation>(() =>
     loadUserLocation(DEFAULT_LOCATION),
@@ -173,8 +174,6 @@ export default function App() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
 
-  // High-security owner vault token kept strictly in React memory (never persisted to localStorage)
-  const [ownerToken, setOwnerToken] = useState<string | null>(null);
   const { isInstallable, isInstalled, isIOS, install: installPwa } = usePWAInstall();
 
   // Modals & sheets
@@ -184,6 +183,15 @@ export default function App() {
   const [showFeeFormula, setShowFeeFormula] = useState<boolean>(false);
   const [showLogoExport, setShowLogoExport] = useState<boolean>(false);
   const [receiptOrder, setReceiptOrder] = useState<OrderRecord | null>(null);
+  const [webhookStatus, setWebhookStatus] = useState<OrderWebhookStatus>('idle');
+  const [webhookError, setWebhookError] = useState<string | null>(null);
+  const [zaloAutoSent, setZaloAutoSent] = useState<boolean>(false);
+  const [zaloCopiedHint, setZaloCopiedHint] = useState<boolean>(false);
+  const [manualCopyState, setManualCopyState] = useState<{
+    open: boolean;
+    orderCode: string;
+    message: string;
+  }>({ open: false, orderCode: '', message: '' });
 
   // Prefill state when handing off from Search or Fare Calculator into Personal Shopper
   const [shopperPrefill, setShopperPrefill] = useState<{
@@ -207,7 +215,6 @@ export default function App() {
   useEffect(() => saveOrders(orders), [orders]);
   useEffect(() => saveProfile(profile), [profile]);
   useEffect(() => saveSavedAddresses(addresses), [addresses]);
-  useEffect(() => saveOwnerConfig(ownerConfig), [ownerConfig]);
   useEffect(() => saveUserLocation(userLocation), [userLocation]);
 
   useEffect(() => {
@@ -217,12 +224,27 @@ export default function App() {
     };
   }, []);
 
+  // Silently hydrate Zalo user profile if already authorized inside Zalo Mini App
+  useEffect(() => {
+    let active = true;
+    void getZmpUserProfileSafe(false).then((zmpUser) => {
+      if (!active || !zmpUser?.name) return;
+      setProfile((prev) =>
+        prev.fullName === DEFAULT_PROFILE.fullName ? { ...prev, fullName: zmpUser.name } : prev,
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const hasAnyModalOpen =
     showQuickActions ||
     showCallbackConfirm ||
     showFareCalculator ||
     showFeeFormula ||
     showLogoExport ||
+    manualCopyState.open ||
     Boolean(receiptOrder) ||
     Boolean(selectedStore) ||
     Boolean(selectedNews);
@@ -234,7 +256,8 @@ export default function App() {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (showLogoExport) setShowLogoExport(false);
+      if (manualCopyState.open) setManualCopyState((prev) => ({ ...prev, open: false }));
+      else if (showLogoExport) setShowLogoExport(false);
       else if (showFeeFormula) setShowFeeFormula(false);
       else if (receiptOrder) setReceiptOrder(null);
       else if (showCallbackConfirm) setShowCallbackConfirm(false);
@@ -251,6 +274,7 @@ export default function App() {
     };
   }, [
     hasAnyModalOpen,
+    manualCopyState.open,
     receiptOrder,
     selectedNews,
     selectedStore,
@@ -451,6 +475,39 @@ export default function App() {
     );
   }, []);
 
+  const dispatchOrderWithStatus = useCallback(
+    (order: OrderRecord) => {
+      setWebhookStatus('sending');
+      setWebhookError(null);
+      setZaloAutoSent(false);
+      const source = isRunningInZaloMiniApp() ? 'zalo-mini-app' : 'web';
+      void sendOrderWebhook(order, source)
+        .then((res) => {
+          setWebhookStatus('sent');
+          setWebhookError(null);
+          if (res.zaloAutoSent) {
+            setZaloAutoSent(true);
+            showToast('Đơn đã tự động gửi thẳng vào Zalo Goline Shipper!', 'success');
+          }
+        })
+        .catch((err: unknown) => {
+          setWebhookStatus('failed');
+          setWebhookError(
+            err instanceof Error ? err.message : 'Chưa đồng bộ tự động tới máy chủ.',
+          );
+        });
+    },
+    [showToast],
+  );
+
+  const handleRetryWebhook = useCallback(
+    (order: OrderRecord) => {
+      dispatchOrderWithStatus(order);
+      showToast('Đang thử gửi lại đơn về hệ thống Goline Shipper...', 'neutral');
+    },
+    [dispatchOrderWithStatus, showToast],
+  );
+
   const handlePlaceFoodOrder = useCallback(
     (payload: {
       store: Store;
@@ -489,11 +546,12 @@ export default function App() {
       setOrders((prev) => [newOrder, ...prev]);
       setSelectedStore(null);
       setCart([]);
+      setZaloCopiedHint(false);
       setReceiptOrder(newOrder);
-      void dispatchOrderToServer(newOrder).catch(() => undefined);
-      showToast('Đã đặt đơn & đồng bộ tới Goline Shipper!', 'success');
+      dispatchOrderWithStatus(newOrder);
+      showToast('Đã đặt đơn & đang đồng bộ tới Goline Shipper!', 'success');
     },
-    [cart, showToast, userLocation.wardName],
+    [cart, dispatchOrderWithStatus, showToast, userLocation.wardName],
   );
 
   const handleSubmitPersonalShopper = useCallback(
@@ -529,42 +587,90 @@ export default function App() {
       };
 
       setOrders((prev) => [newOrder, ...prev]);
+      setZaloCopiedHint(false);
       setReceiptOrder(newOrder);
-      void dispatchOrderToServer(newOrder).catch(() => undefined);
-      showToast('Đã tạo yêu cầu mua hộ & đồng bộ tới Goline Shipper!', 'success');
+      dispatchOrderWithStatus(newOrder);
+      showToast('Đã tạo yêu cầu mua hộ & đang đồng bộ!', 'success');
     },
-    [showToast],
+    [dispatchOrderWithStatus, showToast],
   );
 
   const handleSendZaloOrder = useCallback(
     (order: OrderRecord) => {
-      const text = buildOrderDispatchText(order);
-      void copyTextQuietly(text).then((copied) => {
-        showToast(
-          copied
-            ? `Đã sao chép đơn #${order.code} — đang mở Zalo ${GOLINE_BRAND.displayPhone}`
-            : `Đang mở Zalo ${GOLINE_BRAND.displayPhone}...`,
-          'success',
-        );
-      });
+      const message = buildOrderZaloMessage(order);
+      const copiedToastText = 'Đã copy đơn — Trong Zalo bấm Gửi (hoặc Dán & Gửi)';
 
-      const zaloUrl = buildZaloOrderUrl(GOLINE_BRAND.rawPhone);
-      const popup = window.open(zaloUrl, '_blank', 'noopener,noreferrer');
-      if (!popup) {
-        window.location.assign(zaloUrl);
+      // Step 1: Try synchronous execCommand copy inside the user click tick first
+      // (preserves gesture activation on Safari iOS, Android Chrome & Zalo In-App Browser)
+      const syncCopied = copyTextSync(message);
+      if (syncCopied) {
+        setZaloCopiedHint(true);
+        showToast(copiedToastText, 'success');
+        openZaloChatSafely({ phone: GOLINE_BRAND.rawPhone, message });
+        return;
       }
+
+      // Step 2: Try async ZMP / navigator.clipboard API; fallback to ManualCopyModal if blocked
+      void copyTextSafely(message).then((result) => {
+        if (result.ok) {
+          setZaloCopiedHint(true);
+          showToast(copiedToastText, 'success');
+          openZaloChatSafely({ phone: GOLINE_BRAND.rawPhone, message });
+        } else {
+          setManualCopyState({
+            open: true,
+            orderCode: order.code,
+            message,
+          });
+          showToast('Chạm "Copy thủ công" rồi mở Zalo để dán đơn.', 'neutral');
+        }
+      });
     },
     [showToast],
   );
 
   const handleCopyOrderRecord = useCallback(
     (order: OrderRecord) => {
-      const text = buildOrderDispatchText(order);
-      void copyTextQuietly(text).then((copied) => {
-        showToast(
-          copied ? `Đã sao chép đơn hàng #${order.code}` : 'Không thể sao chép tự động',
-          copied ? 'success' : 'danger',
-        );
+      const message = buildOrderZaloMessage(order);
+      const syncCopied = copyTextSync(message);
+      if (syncCopied) {
+        setZaloCopiedHint(true);
+        showToast('Đã copy đơn — Chỉ cần Dán (Paste) & Gửi trong Zalo', 'success');
+        return;
+      }
+
+      void copyTextSafely(message).then((result) => {
+        if (result.ok) {
+          setZaloCopiedHint(true);
+          showToast('Đã copy đơn — Chỉ cần Dán (Paste) & Gửi trong Zalo', 'success');
+        } else {
+          setManualCopyState({
+            open: true,
+            orderCode: order.code,
+            message,
+          });
+        }
+      });
+    },
+    [showToast],
+  );
+
+  const handleShareOrder = useCallback(
+    (order: OrderRecord) => {
+      // Quietly keep clipboard ready in the same click tick without interrupting native share
+      const message = buildOrderZaloMessage(order);
+      copyTextSync(message);
+      void shareOrderSafely(order).then((outcome) => {
+        if (outcome === 'clipboard') {
+          setZaloCopiedHint(true);
+          showToast('Đã copy đơn — Chỉ cần Dán (Paste) & Gửi trong Zalo', 'success');
+        } else if (outcome === 'failed') {
+          setManualCopyState({
+            open: true,
+            orderCode: order.code,
+            message,
+          });
+        }
       });
     },
     [showToast],
@@ -623,20 +729,11 @@ export default function App() {
     [showToast],
   );
 
-  const handleSaveOwnerConfig = useCallback(
-    (next: OwnerConfig) => {
-      setOwnerConfig(next);
-      showToast('Đã cập nhật thông tin chủ sở hữu', 'success');
-    },
-    [showToast],
-  );
-
   const handleResetDemoData = useCallback(() => {
     clearAllDemoStorage();
     setOrders(INITIAL_ORDERS);
     setProfile(DEFAULT_PROFILE);
     setAddresses(DEFAULT_SAVED_ADDRESSES);
-    setOwnerConfig(DEFAULT_OWNER_CONFIG);
     setUserLocation(DEFAULT_LOCATION);
     setLiveStores([]);
     setMapSources([]);
@@ -655,9 +752,7 @@ export default function App() {
   const currentNavTab: TabKey =
     activeScreen === 'food_discovery' || activeScreen === 'personal_shopper'
       ? 'home'
-      : activeScreen === 'owner_info'
-        ? 'account'
-        : activeScreen;
+      : activeScreen;
 
   const showMobileBottomNav = activeScreen !== 'personal_shopper';
 
@@ -669,17 +764,9 @@ export default function App() {
           <button
             type="button"
             onClick={() => navigateTo('home')}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
+            className="whitespace-nowrap shrink-0"
           >
-            <img
-              src={GOLINE_BRAND.logoSrc}
-              alt="Logo Goline Shipper"
-              referrerPolicy="no-referrer"
-              className="h-9 w-9 rounded-xl border border-brand/60 object-cover"
-            />
-            <span className="font-display text-lg font-bold tracking-wide text-brand">
-              {GOLINE_BRAND.name}
-            </span>
+            <BrandLogo variant="full" size="sm" />
           </button>
 
           <nav className="flex items-center gap-6 text-sm font-semibold">
@@ -809,20 +896,8 @@ export default function App() {
             addresses={addresses}
             onAddAddress={handleAddAddress}
             onDeleteAddress={handleDeleteAddress}
-            onOpenOwnerInfo={() => navigateTo('owner_info')}
             onOpenLogoExport={() => setShowLogoExport(true)}
             onResetDemoData={handleResetDemoData}
-          />
-        )}
-
-        {activeScreen === 'owner_info' && (
-          <OwnerInfoScreen
-            config={ownerConfig}
-            ownerToken={ownerToken}
-            onTokenChange={setOwnerToken}
-            onSave={handleSaveOwnerConfig}
-            onNotify={showToast}
-            onBack={() => navigateTo('account')}
           />
         )}
       </main>
@@ -870,7 +945,13 @@ export default function App() {
               Shipper đang ở gần sẽ gọi lại cho bạn!
             </h2>
             <p className="mt-1.5 text-sm text-muted">
-              Vui lòng để ý điện thoại <strong className="text-brand tabular-nums">{GOLINE_BRAND.displayPhone}</strong> ({GOLINE_BRAND.ownerAlias}) hoặc số <strong className="text-ink tabular-nums">{profile.phone}</strong> trong ít phút tới.
+              Vui lòng để ý điện thoại <strong className="text-brand tabular-nums">{GOLINE_BRAND.displayPhone}</strong> ({GOLINE_BRAND.ownerAlias})
+              {profile.phone ? (
+                <>
+                  {' '}hoặc số <strong className="text-ink tabular-nums">{profile.phone}</strong>
+                </>
+              ) : null}{' '}
+              trong ít phút tới.
             </p>
             <button
               type="button"
@@ -900,7 +981,7 @@ export default function App() {
         store={selectedStore}
         cart={cart}
         userLocation={userLocation}
-        defaultPhone={profile.phone}
+        defaultPhone=""
         onClose={() => setSelectedStore(null)}
         onAddItem={handleAddItem}
         onDecrementItem={handleDecrementItem}
@@ -921,16 +1002,38 @@ export default function App() {
       {/* Order Receipt Modal */}
       <OrderReceiptModal
         order={receiptOrder}
+        webhookStatus={webhookStatus}
+        webhookError={webhookError}
+        zaloAutoSent={zaloAutoSent}
+        zaloCopiedHint={zaloCopiedHint}
+        onRetryWebhook={handleRetryWebhook}
         onSendZalo={handleSendZaloOrder}
         onCopyOrder={handleCopyOrderRecord}
+        onShareOrder={handleShareOrder}
         onClose={() => {
           setReceiptOrder(null);
+          setZaloCopiedHint(false);
+          setZaloAutoSent(false);
           navigateTo('home');
         }}
         onViewHistory={() => {
           setReceiptOrder(null);
+          setZaloCopiedHint(false);
+          setZaloAutoSent(false);
           navigateTo('history');
         }}
+      />
+
+      {/* Fallback Manual Copy Sheet (shown only if clipboard API is blocked) */}
+      <ManualCopyModal
+        open={manualCopyState.open}
+        orderCode={manualCopyState.orderCode}
+        message={manualCopyState.message}
+        onCopied={() => {
+          setZaloCopiedHint(true);
+          showToast('Đã copy đơn — Chỉ cần Dán (Paste) & Gửi trong Zalo', 'success');
+        }}
+        onClose={() => setManualCopyState((prev) => ({ ...prev, open: false }))}
       />
 
       {/* Toast Feedback */}

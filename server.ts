@@ -300,7 +300,7 @@ async function startServer() {
   });
 
   // Receive real-time order dispatch from customers & push to connected Owner dashboards
-  app.post('/api/orders', (req: Request, res: Response) => {
+  app.post('/api/orders', async (req: Request, res: Response) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const code = sanitizeText(body.code, 24) || `GL-${Math.floor(1000 + Math.random() * 9000)}`;
     const type = body.type === 'shopper' ? 'shopper' : 'food';
@@ -343,8 +343,103 @@ async function startServer() {
     if (liveOrderLog.length > 50) liveOrderLog.length = 50;
     broadcastNewOrder(event);
 
+    const formattedOrderText = [
+      `🛵 ĐƠN GOLINE SHIPPER #${event.code}`,
+      `Thời gian: ${event.createdAt}`,
+      `Dịch vụ / Quán: ${event.title}`,
+      `Nội dung: ${event.itemsSummary}`,
+      `Giao tới: ${event.address}`,
+      `SĐT khách: ${event.phone}`,
+      `Phí ship (~${event.distanceKm} km): ${event.shippingFee.toLocaleString('vi-VN')}đ`,
+      `Tổng cộng: ${event.total.toLocaleString('vi-VN')}đ`,
+    ].join('\n');
+
+    // Optional server-side webhook relay (configured via ORDER_WEBHOOK_URL secret)
+    let webhookForwarded = false;
+    const webhookUrl = (process.env.ORDER_WEBHOOK_URL ?? '').trim();
+    if (/^https?:\/\//i.test(webhookUrl)) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      try {
+        const upstream = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event: 'order.created',
+            brand: 'Goline Shipper',
+            source: sanitizeText(body.source, 24) || 'web',
+            text: formattedOrderText,
+            order: event,
+          }),
+          signal: controller.signal,
+        });
+        webhookForwarded = upstream.ok;
+      } catch {
+        webhookForwarded = false;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    // Optional server-side direct Zalo OA message push (zero paste for customer!)
+    let zaloAutoSent = false;
+    const zaloOaToken = (process.env.ZALO_OA_ACCESS_TOKEN ?? '').trim();
+    const zaloRecipientId = (process.env.ZALO_RECIPIENT_USER_ID ?? '').trim();
+    if (zaloOaToken && zaloRecipientId) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      try {
+        const oaRes = await fetch('https://openapi.zalo.me/v3.0/oa/message/cs', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            access_token: zaloOaToken,
+          },
+          body: JSON.stringify({
+            recipient: { user_id: zaloRecipientId },
+            message: { text: formattedOrderText },
+          }),
+          signal: controller.signal,
+        });
+        zaloAutoSent = oaRes.ok;
+      } catch {
+        zaloAutoSent = false;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    // Optional server-side Zalo Bot API push (https://bot-api.zapps.me)
+    const zaloBotToken = (process.env.ZALO_BOT_TOKEN ?? '').trim();
+    const zaloChatId = (process.env.ZALO_CHAT_ID ?? '').trim();
+    if (!zaloAutoSent && zaloBotToken && zaloChatId) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      try {
+        const botRes = await fetch(
+          `https://bot-api.zapps.me/bot${encodeURIComponent(zaloBotToken)}/sendMessage`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: zaloChatId,
+              text: formattedOrderText,
+            }),
+            signal: controller.signal,
+          },
+        );
+        zaloAutoSent = botRes.ok;
+      } catch {
+        zaloAutoSent = false;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
     res.status(201).json({
       ok: true,
+      webhookForwarded,
+      zaloAutoSent,
       order: event,
       dispatch: {
         zaloPhone: serverOwnerConfig.zaloPhone,

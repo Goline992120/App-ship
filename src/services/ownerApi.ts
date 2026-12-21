@@ -1,4 +1,6 @@
+import { resolveApiUrl } from '../config/env';
 import { LiveOrderEvent, OrderRecord, OwnerConfig } from '../types/app';
+import { apiRequestJson, sendOrderWebhook } from './apiClient';
 
 export interface OwnerStatusResponse {
   hasPasscodeConfigured: boolean;
@@ -13,55 +15,31 @@ export interface OwnerAuthResponse {
 }
 
 export async function dispatchOrderToServer(order: OrderRecord): Promise<void> {
-  await fetch('/api/orders', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      id: order.id,
-      code: order.code,
-      type: order.type,
-      title: order.title,
-      address: order.address,
-      phone: order.phone,
-      itemsSummary: order.itemsSummary,
-      shippingFee: order.shippingFee,
-      total: order.total,
-      distanceKm: order.distanceKm,
-      createdAt: order.createdAt,
-    }),
-  });
+  await sendOrderWebhook(order);
 }
 
 export async function fetchOwnerStatus(): Promise<OwnerStatusResponse> {
-  const res = await fetch('/api/owner/status');
-  if (!res.ok) throw new Error('Không tải được trạng thái bảo mật chủ sở hữu.');
-  return (await res.json()) as OwnerStatusResponse;
+  return apiRequestJson<OwnerStatusResponse>('/api/owner/status', {
+    method: 'GET',
+  });
 }
 
 export async function setupOwnerPasscode(passcode: string): Promise<OwnerAuthResponse> {
-  const res = await fetch('/api/owner/setup', {
+  return apiRequestJson<OwnerAuthResponse>('/api/owner/setup', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ passcode }),
   });
-  const data = (await res.json().catch(() => ({}))) as OwnerAuthResponse & { error?: string };
-  if (!res.ok) throw new Error(data.error || 'Thiết lập mật khẩu thất bại.');
-  return data;
 }
 
 export async function loginOwnerPasscode(passcode: string): Promise<OwnerAuthResponse> {
-  const res = await fetch('/api/owner/login', {
+  return apiRequestJson<OwnerAuthResponse>('/api/owner/login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ passcode }),
   });
-  const data = (await res.json().catch(() => ({}))) as OwnerAuthResponse & { error?: string };
-  if (!res.ok) throw new Error(data.error || 'Mật khẩu không chính xác.');
-  return data;
 }
 
 export async function logoutOwner(token: string): Promise<void> {
-  await fetch('/api/owner/logout', {
+  await apiRequestJson('/api/owner/logout', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
   }).catch(() => undefined);
@@ -71,16 +49,16 @@ export async function updateProtectedOwnerConfig(
   token: string,
   config: OwnerConfig,
 ): Promise<OwnerConfig> {
-  const res = await fetch('/api/owner/config', {
+  const data = await apiRequestJson<{ config?: OwnerConfig }>('/api/owner/config', {
     method: 'PUT',
     headers: {
-      'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(config),
   });
-  const data = (await res.json().catch(() => ({}))) as { config?: OwnerConfig; error?: string };
-  if (!res.ok || !data.config) throw new Error(data.error || 'Lưu thông tin thất bại.');
+  if (!data.config) {
+    throw new Error('Lưu thông tin thất bại.');
+  }
   return data.config;
 }
 
@@ -93,7 +71,7 @@ export function subscribeOwnerOrderStream(
 
   void (async () => {
     try {
-      const res = await fetch('/api/orders/stream', {
+      const res = await fetch(resolveApiUrl('/api/orders/stream'), {
         headers: { Authorization: `Bearer ${token}` },
         signal: controller.signal,
       });

@@ -128,3 +128,18 @@
     will-change: auto;
   }
 }
+
+/* Browser-level privacy deterrents for sensitive owner vault content */
+.privacy-protected {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media print {
+  .privacy-protected,
+  .no-print-sensitive {
+    display: none !important;
+  }
+}
+

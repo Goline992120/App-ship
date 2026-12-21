@@ -54,7 +54,7 @@ export function StoreMenuDrawer({
 }: StoreMenuDrawerProps) {
   const [selectedCategory, setSelectedCategory] = useState<'Tất cả' | MenuItemCategory>('Tất cả');
   const [deliveryAddress, setDeliveryAddress] = useState<string>('');
-  const [phone, setPhone] = useState<string>(defaultPhone);
+  const [phone, setPhone] = useState<string>('');
   const [note, setNote] = useState<string>('');
   const [showCheckoutStep, setShowCheckoutStep] = useState<boolean>(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -315,14 +315,15 @@ export function StoreMenuDrawer({
 
               <div>
                 <label htmlFor="drawer-phone" className="block text-xs font-bold text-ink">
-                  Số điện thoại liên hệ
+                  Số điện thoại nhận hàng
                 </label>
                 <input
                   id="drawer-phone"
                   type="tel"
+                  inputMode="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Nhập số điện thoại nhận hàng"
+                  placeholder="Nhập số điện thoại nhận hàng của bạn"
                   className="mt-1 min-h-[44px] w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink focus:border-brand focus:outline-none"
                 />
               </div>

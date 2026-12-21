@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   ChevronRight,
   Download,
-  Lock,
   MapPin,
   Plus,
   RotateCcw,
@@ -10,13 +9,13 @@ import {
 } from 'lucide-react';
 import { GOLINE_BRAND, RACH_GIA_WARDS } from '../data/rachGiaData';
 import { SavedAddress, UserProfile } from '../types/app';
+import { BrandLogo } from './BrandLogo';
 
 interface AccountScreenProps {
   profile: UserProfile;
   addresses: SavedAddress[];
   onAddAddress: (addr: Omit<SavedAddress, 'id'>) => void;
   onDeleteAddress: (id: string) => void;
-  onOpenOwnerInfo: () => void;
   onOpenLogoExport: () => void;
   onResetDemoData: () => void;
 }
@@ -26,7 +25,6 @@ export function AccountScreen({
   addresses,
   onAddAddress,
   onDeleteAddress,
-  onOpenOwnerInfo,
   onOpenLogoExport,
   onResetDemoData,
 }: AccountScreenProps) {
@@ -34,7 +32,7 @@ export function AccountScreen({
   const [label, setLabel] = useState('');
   const [street, setStreet] = useState('');
   const [wardName, setWardName] = useState(RACH_GIA_WARDS[0].name);
-  const [phone, setPhone] = useState(profile.phone);
+  const [phone, setPhone] = useState('');
 
   const handleSaveAddress = () => {
     if (!street.trim()) return;
@@ -42,10 +40,11 @@ export function AccountScreen({
       label: label.trim() || 'Địa chỉ khác',
       address: `${street.trim()}, P. ${wardName}, TP. Rạch Giá`,
       wardName,
-      phone: phone.trim() || profile.phone,
+      phone: phone.trim(),
     });
     setLabel('');
     setStreet('');
+    setPhone('');
     setShowAddForm(false);
   };
 
@@ -53,11 +52,7 @@ export function AccountScreen({
     <div className="tab-enter space-y-4">
       {/* Profile Summary Card */}
       <section className="cyber-card flex items-center gap-4 rounded-3xl p-5">
-        <img
-          src={GOLINE_BRAND.logoSrc}
-          alt="Avatar Goline Shipper"
-          className="cyber-glow h-16 w-16 shrink-0 rounded-2xl border border-brand/60 object-cover"
-        />
+        <BrandLogo variant="emblem" size="md" glow />
         <div className="min-w-0">
           <h1 className="truncate font-display text-xl font-bold text-ink">{profile.fullName}</h1>
           <p className="mt-0.5 text-sm font-semibold text-brand tabular-nums">
@@ -163,27 +158,8 @@ export function AccountScreen({
           </div>
         </section>
 
-        {/* Owner Vault, Logo/App Packaging & Reset */}
+        {/* Logo/App Packaging & Reset */}
         <section className="space-y-3 lg:col-span-5">
-          <button
-            type="button"
-            onClick={onOpenOwnerInfo}
-            className="btn-instant cyber-card flex min-h-[68px] w-full items-center justify-between gap-3 rounded-2xl p-4 text-left hover:border-brand/60 focus-visible:outline-2 focus-visible:outline-brand"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/40 bg-brand-soft text-brand">
-                <Lock className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-extrabold text-ink">Thông tin chủ sở hữu</p>
-                <p className="truncate text-xs text-muted">
-                  Bảo mật mật khẩu & nhận đơn trực tiếp
-                </p>
-              </div>
-            </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
-          </button>
-
           <button
             type="button"
             onClick={onOpenLogoExport}
@@ -194,9 +170,9 @@ export function AccountScreen({
                 <Download className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-extrabold text-ink">Xuất logo & cài đặt app</p>
+                <p className="text-sm font-extrabold text-ink">Xuất logo &amp; cài đặt app</p>
                 <p className="truncate text-xs text-muted">
-                  Tải logo PNG & thêm GolineShip ra màn hình chính
+                  Tải logo PNG/SVG &amp; thêm GoLine ra màn hình chính
                 </p>
               </div>
             </div>

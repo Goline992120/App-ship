@@ -13,6 +13,7 @@ import {
 import { GOLINE_BRAND } from '../data/rachGiaData';
 import { NewsItem, Store, UserLocation } from '../types/app';
 import { formatDistanceKm, getTimeGreeting } from '../utils/geoAndStorage';
+import { BrandLogo } from './BrandLogo';
 
 interface HomeScreenProps {
   userLocation: UserLocation;
@@ -48,15 +49,10 @@ export function HomeScreen({
             <button
               type="button"
               onClick={onOpenLogoExport}
-              aria-label="Xem và tải logo Goline Shipper"
-              className="btn-instant cyber-glow relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-brand/60 bg-black sm:h-28 sm:w-28 lg:h-32 lg:w-32"
+              aria-label="Xem và tải logo GoLine Shipper"
+              className="btn-instant shrink-0 rounded-2xl"
             >
-              <img
-                src={GOLINE_BRAND.logoSrc}
-                alt="Goline Shipper — Hùng Sữa 0839190963"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
+              <BrandLogo variant="emblem" size="lg" glow />
             </button>
 
             <div className="min-w-0 flex-1">

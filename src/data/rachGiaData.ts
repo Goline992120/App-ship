@@ -14,19 +14,21 @@ import {
 } from '../types/app';
 
 export const GOLINE_BRAND = {
-  name: 'Goline Shipper',
-  shortName: 'GolineShip',
+  name: 'GoLine Shipper',
+  shortName: 'GoLine',
   ownerAlias: 'Hùng Sữa',
   rawPhone: '0839190963',
   displayPhone: '0839.190.963',
   zaloUrl: 'https://zalo.me/0839190963',
   email: 'hungsuashow99@gmail.com',
-  logoSrc: '/assets/aistudio/IMG_9897_b51abddc.png',
+  logoSrc: '/pwa-512x512.png',
+  logoSvgSrc: '/favicon.svg',
+  ogImage: '/og-image.png',
 } as const;
 
 export const APP_IMAGES = {
-  brandLogo: '/assets/aistudio/IMG_9897_b51abddc.png',
-  homeGreetingBanner: '/assets/aistudio/IMG_9897_b51abddc.png',
+  brandLogo: '/pwa-512x512.png',
+  homeGreetingBanner: '/pwa-512x512.png',
   personalShopperHero,
   storeBunCa,
   storeComTam,
@@ -463,9 +465,9 @@ export const NEWS_ITEMS: NewsItem[] = [
 ];
 
 export const DEFAULT_PROFILE: UserProfile = {
-  fullName: 'Hùng Sữa (Nguyễn Phi Hùng)',
-  phone: '0839190963',
-  email: 'hungsuashow99@gmail.com',
+  fullName: 'Khách hàng Goline',
+  phone: '',
+  email: '',
   defaultWardId: 'vinh-thanh-van',
 };
 
@@ -475,14 +477,14 @@ export const DEFAULT_SAVED_ADDRESSES: SavedAddress[] = [
     label: 'Nhà riêng',
     address: '18 Nguyễn Trung Trực, P. Vĩnh Thanh Vân, TP. Rạch Giá',
     wardName: 'Vĩnh Thanh Vân',
-    phone: '0839190963',
+    phone: '',
   },
   {
     id: 'addr_work',
     label: 'Điểm tập kết Goline',
     address: 'Lô E3-18 Đường 3 Tháng 2, P. Vĩnh Lạc, TP. Rạch Giá',
     wardName: 'Vĩnh Lạc',
-    phone: '0839190963',
+    phone: '',
   },
 ];
 

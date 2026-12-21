@@ -1,24 +1,47 @@
-import { CheckCircle2, Copy, Mail, MessageCircle, X } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Copy,
+  Loader2,
+  Mail,
+  MessageCircle,
+  RefreshCw,
+  Share2,
+  X,
+} from 'lucide-react';
 import { GOLINE_BRAND } from '../data/rachGiaData';
-import { OrderRecord } from '../types/app';
+import { OrderRecord, OrderWebhookStatus } from '../types/app';
 import {
   buildGmailWebOrderUrl,
   buildMailtoOrderUrl,
+  buildOrderZaloMessage,
 } from '../utils/dispatch';
 import { formatDistanceKm, formatVND } from '../utils/geoAndStorage';
 
 interface OrderReceiptModalProps {
   order: OrderRecord | null;
+  webhookStatus: OrderWebhookStatus;
+  webhookError: string | null;
+  zaloAutoSent: boolean;
+  zaloCopiedHint: boolean;
+  onRetryWebhook: (order: OrderRecord) => void;
   onSendZalo: (order: OrderRecord) => void;
   onCopyOrder: (order: OrderRecord) => void;
+  onShareOrder: (order: OrderRecord) => void;
   onClose: () => void;
   onViewHistory: () => void;
 }
 
 export function OrderReceiptModal({
   order,
+  webhookStatus,
+  webhookError,
+  zaloAutoSent,
+  zaloCopiedHint,
+  onRetryWebhook,
   onSendZalo,
   onCopyOrder,
+  onShareOrder,
   onClose,
   onViewHistory,
 }: OrderReceiptModalProps) {
@@ -26,6 +49,9 @@ export function OrderReceiptModal({
 
   const gmailWebUrl = buildGmailWebOrderUrl(order, GOLINE_BRAND.email);
   const mailtoUrl = buildMailtoOrderUrl(order, GOLINE_BRAND.email);
+  const zaloMessage = buildOrderZaloMessage(order);
+  const canNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   return (
     <div
@@ -59,7 +85,49 @@ export function OrderReceiptModal({
           Mã đơn <span className="font-bold text-brand tabular-nums">{order.code}</span> · {order.createdAt}
         </p>
 
-        <div className="mt-4 space-y-2.5 rounded-2xl border border-line bg-surface-alt p-4 text-sm">
+        {/* Live API / Webhook sync status */}
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-alt px-3 py-2 text-xs">
+          {webhookStatus === 'sending' && (
+            <span className="flex items-center gap-2 font-medium text-muted">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-brand" aria-hidden="true" />
+              <span>Đang gửi đơn về hệ thống chủ app...</span>
+            </span>
+          )}
+          {webhookStatus === 'sent' && (
+            <span className="flex items-center gap-2 font-semibold text-open">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {zaloAutoSent
+                  ? `Đã tự gửi thẳng vào Zalo ${GOLINE_BRAND.displayPhone}`
+                  : 'Đã đồng bộ đơn về máy chủ Goline Shipper'}
+              </span>
+            </span>
+          )}
+          {webhookStatus === 'failed' && (
+            <>
+              <span className="flex items-center gap-1.5 font-semibold text-amber">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="line-clamp-1">
+                  {webhookError || 'Chưa đồng bộ tự động (mạng yếu)'}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onRetryWebhook(order)}
+                className="btn-instant inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/50 bg-canvas px-2.5 py-1 text-[11px] font-bold text-amber hover:border-brand hover:text-brand"
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                <span>Thử lại</span>
+              </button>
+            </>
+          )}
+          {webhookStatus === 'idle' && (
+            <span className="text-muted">Sẵn sàng gửi đơn qua Zalo hoặc Email.</span>
+          )}
+        </div>
+
+        {/* Order details */}
+        <div className="mt-3 space-y-2.5 rounded-2xl border border-line bg-surface-alt p-4 text-sm">
           <div>
             <p className="text-xs text-muted">Dịch vụ / Cửa hàng</p>
             <p className="font-bold text-ink">{order.title}</p>
@@ -72,6 +140,20 @@ export function OrderReceiptModal({
             <p className="text-xs text-muted">Địa chỉ giao</p>
             <p className="font-medium text-ink">{order.address}</p>
           </div>
+          {(order.phone || order.note) && (
+            <div className="grid grid-cols-1 gap-1.5 border-t border-line pt-2 text-xs text-muted">
+              {order.phone && (
+                <p>
+                  SĐT liên hệ: <strong className="text-ink tabular-nums">{order.phone}</strong>
+                </p>
+              )}
+              {order.note && (
+                <p>
+                  Ghi chú: <strong className="text-ink">{order.note}</strong>
+                </p>
+              )}
+            </div>
+          )}
           <div className="space-y-1.5 border-t border-line pt-3">
             {order.subtotal > 0 && (
               <div className="flex justify-between text-muted">
@@ -92,17 +174,59 @@ export function OrderReceiptModal({
 
         {/* Real-time Dispatch Actions: Zalo 0839190963 & Gmail hungsuashow99@gmail.com */}
         <div className="mt-4 space-y-2.5">
-          <p className="text-xs font-bold text-ink">
-            Gửi đơn trực tiếp tới {GOLINE_BRAND.name} ({GOLINE_BRAND.ownerAlias}):
-          </p>
-          <button
-            type="button"
-            onClick={() => onSendZalo(order)}
-            className="btn-instant cyber-glow flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-brand px-4 py-3 text-sm font-extrabold text-[#030A04] hover:bg-brand-hover"
-          >
-            <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>Gửi ngay qua Zalo {GOLINE_BRAND.displayPhone}</span>
-          </button>
+          <div className="rounded-2xl border border-brand/35 bg-canvas p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold text-brand">
+                Tin nhắn đơn hàng gửi tới Zalo {GOLINE_BRAND.displayPhone}
+              </p>
+              <span className="text-[10px] font-semibold text-muted">Sẵn sàng gửi</span>
+            </div>
+            <pre className="mt-2 max-h-36 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-ink">
+              {zaloMessage}
+            </pre>
+          </div>
+
+          {zaloCopiedHint && (
+            <div
+              role="status"
+              className="rounded-xl border border-brand/60 bg-brand-soft px-3 py-2 text-xs font-bold text-brand"
+            >
+              Đã copy &amp; đính kèm đơn — Trong Zalo chỉ cần bấm Gửi (nếu ô chat trống, chạm Dán / Paste rồi Gửi)
+            </div>
+          )}
+
+          {canNativeShare ? (
+            <>
+              <button
+                type="button"
+                onClick={() => onShareOrder(order)}
+                className="btn-instant cyber-glow flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-brand px-4 py-3 text-sm font-extrabold text-[#030A04] hover:bg-brand-hover"
+              >
+                <Share2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>Gửi ngay sang Zalo (hiện sẵn nội dung)</span>
+              </button>
+              <p className="text-center text-[11px] leading-snug text-muted">
+                Chọn <strong className="text-ink">Zalo → {GOLINE_BRAND.ownerAlias} ({GOLINE_BRAND.displayPhone}) → Gửi</strong> (không cần dán).
+              </p>
+              <button
+                type="button"
+                onClick={() => onSendZalo(order)}
+                className="btn-instant flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-brand/60 bg-brand-soft px-4 py-2.5 text-xs font-extrabold text-brand hover:bg-[#173d1b]"
+              >
+                <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Mở thẳng chat Zalo {GOLINE_BRAND.displayPhone}</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onSendZalo(order)}
+              className="btn-instant cyber-glow flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-brand px-4 py-3 text-sm font-extrabold text-[#030A04] hover:bg-brand-hover"
+            >
+              <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span>Gửi ngay qua Zalo {GOLINE_BRAND.displayPhone}</span>
+            </button>
+          )}
 
           <div className="grid grid-cols-2 gap-2.5">
             <a
@@ -126,7 +250,7 @@ export function OrderReceiptModal({
           <button
             type="button"
             onClick={() => onCopyOrder(order)}
-            className="btn-instant flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-canvas px-4 text-xs font-semibold text-muted hover:text-ink"
+            className="btn-instant flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-canvas px-3 text-xs font-semibold text-muted hover:text-ink"
           >
             <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Sao chép toàn bộ nội dung đơn</span>

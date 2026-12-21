@@ -16,7 +16,6 @@ const TABS: Array<{ key: TabKey; label: string }> = [
 
 function resolveActiveTab(screen: AppScreen): TabKey {
   if (screen === 'food_discovery' || screen === 'personal_shopper') return 'home';
-  if (screen === 'owner_info') return 'account';
   return screen;
 }
 
