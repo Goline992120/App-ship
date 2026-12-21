@@ -1,601 +1,954 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Download, PhoneCall } from 'lucide-react';
+import { AccountScreen } from './components/AccountScreen';
+import { BottomNav } from './components/BottomNav';
+import { FareCalculatorModal } from './components/FareCalculatorModal';
+import { FeeFormulaModal } from './components/FeeFormulaModal';
+import { FoodDiscoveryScreen } from './components/FoodDiscoveryScreen';
+import { HistoryScreen } from './components/HistoryScreen';
+import { HomeScreen } from './components/HomeScreen';
+import { LogoExportModal } from './components/LogoExportModal';
+import { NewsScreen } from './components/NewsScreen';
+import { OrderReceiptModal } from './components/OrderReceiptModal';
+import { OwnerInfoScreen } from './components/OwnerInfoScreen';
+import { PersonalShopperScreen } from './components/PersonalShopperScreen';
+import { QuickActionSheet } from './components/QuickActionSheet';
+import { StoreMenuDrawer } from './components/StoreMenuDrawer';
 import {
-  BadgeCheck,
-  Bike,
-  Check,
-  Clock,
-  Copy,
-  MessageCircle,
-  Phone,
-  ShoppingBag,
-  Users,
-  Zap,
-} from 'lucide-react';
-import { OrderHubSection } from './components/OrderHubSection';
-import { POSTER_IMAGE_SRC, PosterArtwork } from './components/PosterArtwork';
-import { PosterModal } from './components/PosterModal';
-import { QuickOrderComposer } from './components/QuickOrderComposer';
-import { ServicesSection } from './components/ServicesSection';
+  APP_IMAGES,
+  DEFAULT_OWNER_CONFIG,
+  DEFAULT_PROFILE,
+  DEFAULT_SAVED_ADDRESSES,
+  GOLINE_BRAND,
+  INITIAL_ORDERS,
+  INITIAL_STORES,
+  NEWS_ITEMS,
+  RACH_GIA_WARDS,
+} from './data/rachGiaData';
+import { usePWAInstall } from './hooks/usePWAInstall';
+import { dispatchOrderToServer } from './services/ownerApi';
+import { fetchLiveNearbyPlaces } from './services/placesApi';
 import {
-  DISPLAY_PHONE,
-  OrderDraft,
-  RAW_PHONE,
-  ServiceOption,
+  buildOrderDispatchText,
+  buildZaloOrderUrl,
+  copyTextQuietly,
+} from './utils/dispatch';
+import {
+  AppScreen,
+  CartItem,
+  GroundedSource,
+  MenuItem,
+  NewsItem,
+  OrderRecord,
+  OwnerConfig,
+  SavedAddress,
+  Store,
   TabKey,
   ToastState,
-  ToastTone,
-  ZALO_URL,
-} from './types/shipping';
+  UserLocation,
+  UserProfile,
+} from './types/app';
 import {
-  buildOrderMessage,
-  copyTextSafely,
-  formatDistanceLabel,
-  loadOrdersFromStorage,
-  saveOrdersToStorage,
-} from './utils/shipping';
+  calculateDistanceKm,
+  clearAllDemoStorage,
+  formatCurrentTimeHHMM,
+  loadLivePlacesCache,
+  loadOrders,
+  loadOwnerConfig,
+  loadProfile,
+  loadSavedAddresses,
+  loadUserLocation,
+  saveLivePlacesCache,
+  saveOrders,
+  saveOwnerConfig,
+  saveProfile,
+  saveSavedAddresses,
+  saveUserLocation,
+} from './utils/geoAndStorage';
+
+const DEFAULT_WARD = RACH_GIA_WARDS[0];
+const DEFAULT_LOCATION: UserLocation = {
+  latitude: DEFAULT_WARD.latitude,
+  longitude: DEFAULT_WARD.longitude,
+  wardName: DEFAULT_WARD.fullName,
+  source: 'manual',
+  updatedAt: 'Mặc định',
+};
+
+function findNearestWard(lat: number, lng: number) {
+  let nearest = RACH_GIA_WARDS[0];
+  let bestDist = Infinity;
+  for (const ward of RACH_GIA_WARDS) {
+    const dist = calculateDistanceKm(lat, lng, ward.latitude, ward.longitude);
+    if (dist < bestDist) {
+      bestDist = dist;
+      nearest = ward;
+    }
+  }
+  return { ward: nearest, distanceKm: bestDist };
+}
+
+function decorateLiveStoreThumbnail(store: Store): Store {
+  if (store.thumbnail) return store;
+  const lower = store.name.toLowerCase();
+  if (lower.includes('trà') || lower.includes('cà phê') || lower.includes('coffee') || store.category === 'drink') {
+    return { ...store, thumbnail: APP_IMAGES.storeTraSua };
+  }
+  if (lower.includes('cơm')) {
+    return { ...store, thumbnail: APP_IMAGES.storeComTam };
+  }
+  if (lower.includes('bánh mì')) {
+    return { ...store, thumbnail: APP_IMAGES.storeBanhMiCoffee };
+  }
+  if (lower.includes('bún') || lower.includes('phở') || lower.includes('lẩu') || lower.includes('hủ tiếu')) {
+    return { ...store, thumbnail: APP_IMAGES.storeBunCa };
+  }
+  return {
+    ...store,
+    thumbnail:
+      store.category === 'snack' ? APP_IMAGES.storeBanhMiCoffee : APP_IMAGES.storeComTam,
+  };
+}
+
+function recomputeStoreDistances(stores: Store[], location: UserLocation): Store[] {
+  return stores.map((store) => {
+    if (typeof store.latitude === 'number' && typeof store.longitude === 'number') {
+      return {
+        ...store,
+        distanceKm: calculateDistanceKm(
+          location.latitude,
+          location.longitude,
+          store.latitude,
+          store.longitude,
+        ),
+      };
+    }
+    return store;
+  });
+}
+
+function buildOrderCode(prefix: 'RG' | 'MH'): string {
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `${prefix}-${num}`;
+}
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<TabKey>('order');
-  const [activeServiceType, setActiveServiceType] = useState<string>('');
-  const [pickup, setPickup] = useState<string>('');
-  const [dropoff, setDropoff] = useState<string>('');
-  const [note, setNote] = useState<string>('');
-  const [distanceKm, setDistanceKm] = useState<number>(4);
-  const [orders, setOrders] = useState<OrderDraft[]>(() => loadOrdersFromStorage());
-  const [copiedPhone, setCopiedPhone] = useState<boolean>(false);
-  const [isPosterModalOpen, setIsPosterModalOpen] = useState<boolean>(false);
+  const [activeScreen, setActiveScreen] = useState<AppScreen>('home');
+  const [profile, setProfile] = useState<UserProfile>(() => loadProfile(DEFAULT_PROFILE));
+  const [addresses, setAddresses] = useState<SavedAddress[]>(() =>
+    loadSavedAddresses(DEFAULT_SAVED_ADDRESSES),
+  );
+  const [ownerConfig, setOwnerConfig] = useState<OwnerConfig>(() =>
+    loadOwnerConfig(DEFAULT_OWNER_CONFIG),
+  );
+  const [orders, setOrders] = useState<OrderRecord[]>(() => loadOrders(INITIAL_ORDERS));
+  const [userLocation, setUserLocation] = useState<UserLocation>(() =>
+    loadUserLocation(DEFAULT_LOCATION),
+  );
+
+  // Live grounded places cache
+  const initialCache = useMemo(() => loadLivePlacesCache(), []);
+  const [liveStores, setLiveStores] = useState<Store[]>(() =>
+    initialCache ? initialCache.stores.map(decorateLiveStoreThumbnail) : [],
+  );
+  const [mapSources, setMapSources] = useState<GroundedSource[]>(
+    () => initialCache?.mapSources ?? [],
+  );
+  const [webSources, setWebSources] = useState<GroundedSource[]>(
+    () => initialCache?.webSources ?? [],
+  );
+  const [liveUpdatedAt, setLiveUpdatedAt] = useState<string | null>(
+    () => initialCache?.updatedAt ?? null,
+  );
+  const [liveSummary, setLiveSummary] = useState<string | null>(
+    () => initialCache?.querySummary ?? null,
+  );
+  const [liveLoading, setLiveLoading] = useState<boolean>(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [gpsLoading, setGpsLoading] = useState<boolean>(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedStore, setSelectedStore] = useState<Store | null>(null);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+
+  // High-security owner vault token kept strictly in React memory (never persisted to localStorage)
+  const [ownerToken, setOwnerToken] = useState<string | null>(null);
+  const { isInstallable, isInstalled, isIOS, install: installPwa } = usePWAInstall();
+
+  // Modals & sheets
+  const [showQuickActions, setShowQuickActions] = useState<boolean>(false);
+  const [showCallbackConfirm, setShowCallbackConfirm] = useState<boolean>(false);
+  const [showFareCalculator, setShowFareCalculator] = useState<boolean>(false);
+  const [showFeeFormula, setShowFeeFormula] = useState<boolean>(false);
+  const [showLogoExport, setShowLogoExport] = useState<boolean>(false);
+  const [receiptOrder, setReceiptOrder] = useState<OrderRecord | null>(null);
+
+  // Prefill state when handing off from Search or Fare Calculator into Personal Shopper
+  const [shopperPrefill, setShopperPrefill] = useState<{
+    address: string;
+    request: string;
+    km: number;
+    nonce: number;
+  }>({ address: '', request: '', km: 2.5, nonce: 0 });
+
   const [toast, setToast] = useState<ToastState>({
     id: 0,
     message: '',
-    tone: 'primary',
+    tone: 'brand',
     visible: false,
   });
 
   const toastTimerRef = useRef<number | null>(null);
-  const copyTimerRef = useRef<number | null>(null);
-  const phoneInputRef = useRef<HTMLInputElement | null>(null);
-  const mobileComposerRef = useRef<HTMLElement | null>(null);
-  const desktopComposerRef = useRef<HTMLElement | null>(null);
-  const mobilePickupRef = useRef<HTMLInputElement | null>(null);
-  const desktopPickupRef = useRef<HTMLInputElement | null>(null);
-  const mobileNoteRef = useRef<HTMLInputElement | null>(null);
-  const desktopNoteRef = useRef<HTMLInputElement | null>(null);
+  const liveAbortRef = useRef<AbortController | null>(null);
 
-  const isDesktopViewport = () =>
-    typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
-
-  const getActiveComposerElements = () => {
-    const isDesktop = isDesktopViewport();
-    return {
-      section: isDesktop ? desktopComposerRef.current : mobileComposerRef.current,
-      pickupInput: isDesktop ? desktopPickupRef.current : mobilePickupRef.current,
-      noteInput: isDesktop ? desktopNoteRef.current : mobileNoteRef.current,
-    };
-  };
-
-  useEffect(() => {
-    saveOrdersToStorage(orders);
-  }, [orders]);
+  // Persist to localStorage
+  useEffect(() => saveOrders(orders), [orders]);
+  useEffect(() => saveProfile(profile), [profile]);
+  useEffect(() => saveSavedAddresses(addresses), [addresses]);
+  useEffect(() => saveOwnerConfig(ownerConfig), [ownerConfig]);
+  useEffect(() => saveUserLocation(userLocation), [userLocation]);
 
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      liveAbortRef.current?.abort();
     };
   }, []);
 
-  const showToast = (message: string, tone: ToastTone = 'primary') => {
+  const hasAnyModalOpen =
+    showQuickActions ||
+    showCallbackConfirm ||
+    showFareCalculator ||
+    showFeeFormula ||
+    showLogoExport ||
+    Boolean(receiptOrder) ||
+    Boolean(selectedStore) ||
+    Boolean(selectedNews);
+
+  useEffect(() => {
+    if (!hasAnyModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showLogoExport) setShowLogoExport(false);
+      else if (showFeeFormula) setShowFeeFormula(false);
+      else if (receiptOrder) setReceiptOrder(null);
+      else if (showCallbackConfirm) setShowCallbackConfirm(false);
+      else if (showFareCalculator) setShowFareCalculator(false);
+      else if (showQuickActions) setShowQuickActions(false);
+      else if (selectedStore) setSelectedStore(null);
+      else if (selectedNews) setSelectedNews(null);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [
+    hasAnyModalOpen,
+    receiptOrder,
+    selectedNews,
+    selectedStore,
+    showCallbackConfirm,
+    showFareCalculator,
+    showFeeFormula,
+    showLogoExport,
+    showQuickActions,
+  ]);
+
+  const showToast = useCallback((message: string, tone: ToastState['tone'] = 'brand') => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     setToast({ id: Date.now(), message, tone, visible: true });
     toastTimerRef.current = window.setTimeout(() => {
       setToast((prev) => ({ ...prev, visible: false }));
-    }, 2400);
-  };
+    }, 2600);
+  }, []);
 
-  const handleCopyPhone = async () => {
-    await copyTextSafely(RAW_PHONE, phoneInputRef.current);
-    setCopiedPhone(true);
-    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => setCopiedPhone(false), 1800);
-    showToast(`Đã sao chép số ${DISPLAY_PHONE}!`, 'primary');
-  };
+  // Recompute Haversine distances whenever user coordinates change
+  const combinedStores = useMemo(() => {
+    const base = liveStores.length > 0 ? liveStores : INITIAL_STORES;
+    return recomputeStoreDistances(base, userLocation).sort((a, b) => a.distanceKm - b.distanceKm);
+  }, [liveStores, userLocation]);
 
-  const handleSelectPreset = (serviceName: string) => {
-    setActiveServiceType(serviceName);
-    if (!note.trim()) {
-      setNote(`${serviceName} tại Rạch Giá`);
-    }
-    showToast(`Đã chọn dịch vụ: ${serviceName}`, 'primary');
-  };
+  const activeOrderCount = useMemo(
+    () => orders.filter((o) => o.status === 'pending' || o.status === 'delivering').length,
+    [orders],
+  );
 
-  const handleSelectServiceFromList = (service: ServiceOption) => {
-    setActiveServiceType(service.name);
-    setNote(service.defaultNote);
-    setActiveTab('order');
-    window.setTimeout(() => {
-      const { section, noteInput } = getActiveComposerElements();
-      section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      noteInput?.focus();
-    }, 100);
-    showToast(`Đã chọn "${service.name}" — điền thêm điểm lấy/giao nhé!`, 'primary');
-  };
-
-  const handleFocusComposer = () => {
-    setActiveTab('order');
-    window.setTimeout(() => {
-      const { section, pickupInput } = getActiveComposerElements();
-      section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      pickupInput?.focus();
-    }, 100);
-    showToast('Sẵn sàng nhận đơn ship tại Rạch Giá!', 'primary');
-  };
-
-  const handleClearOrder = () => {
-    setActiveServiceType('');
-    setPickup('');
-    setDropoff('');
-    setNote('');
-    setDistanceKm(4);
-    showToast('Đã xoá nội dung đơn nhanh', 'primary');
-  };
-
-  const handleCopyOrder = async () => {
-    const msg = buildOrderMessage({
-      serviceType: activeServiceType,
-      pickup,
-      dropoff,
-      note,
-      km: distanceKm,
-    });
-    const { noteInput } = getActiveComposerElements();
-    await copyTextSafely(msg, noteInput);
-    showToast('Đã sao chép tin nhắn đặt ship!', 'primary');
-  };
-
-  const handleSaveOrder = () => {
-    const cleanPickup = pickup.trim();
-    const cleanDropoff = dropoff.trim();
-    const cleanNote = note.trim();
-    const summaryText =
-      [cleanPickup && `Lấy: ${cleanPickup}`, cleanDropoff && `Giao: ${cleanDropoff}`, cleanNote]
-        .filter(Boolean)
-        .join(' · ') || `Đơn ship nhanh (~${formatDistanceLabel(distanceKm)}) tại Rạch Giá`;
-
-    const rawMessage = buildOrderMessage({
-      serviceType: activeServiceType,
-      pickup: cleanPickup,
-      dropoff: cleanDropoff,
-      note: cleanNote,
-      km: distanceKm,
-    });
-
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-
-    const newOrder: OrderDraft = {
-      id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      service: activeServiceType || 'Ship nhanh Rạch Giá',
-      summary: summaryText,
-      rawMessage,
-      status: 'pending',
-      timeLabel: `Lưu lúc ${hh}:${mm} · ~${formatDistanceLabel(distanceKm)}`,
-    };
-
-    setOrders((prev) => [newOrder, ...prev].slice(0, 20));
-    showToast('Đã lưu đơn vào mục Đơn & Tuyển!', 'primary');
-  };
-
-  const handleSendZaloOrder = async () => {
-    const msg = buildOrderMessage({
-      serviceType: activeServiceType,
-      pickup,
-      dropoff,
-      note,
-      km: distanceKm,
-    });
-    const { noteInput } = getActiveComposerElements();
-    await copyTextSafely(msg, noteInput);
-    showToast('Đã chép đơn & đang mở Zalo…', 'blue');
-  };
-
-  const handleToggleOrderStatus = (id: string) => {
-    setOrders((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: item.status === 'sent' ? 'pending' : 'sent' } : item,
-      ),
-    );
-    showToast('Đã cập nhật trạng thái đơn', 'primary');
-  };
-
-  const handleCopySavedOrder = async (order: OrderDraft) => {
-    const text = order.rawMessage || `${order.service}: ${order.summary}`;
-    await copyTextSafely(text);
-    showToast('Đã sao chép nội dung đơn đã lưu!', 'primary');
-  };
-
-  const handleDeleteOrder = (id: string) => {
-    setOrders((prev) => prev.filter((item) => item.id !== id));
-    showToast('Đã xoá đơn khỏi danh sách', 'gold');
-  };
-
-  const handleClearAllOrders = () => {
-    setOrders([]);
-    showToast('Đã xoá toàn bộ đơn nháp', 'gold');
-  };
-
-  const handleCopyApplyTemplate = async () => {
-    const applyText = `Ứng tuyển shipper cùng Anh Shiper CuTe tại Rạch Giá (18–40 tuổi, có xe máy riêng, smartphone rành đường, thái độ tốt, thật thà). SĐT liên hệ: ${DISPLAY_PHONE}`;
-    await copyTextSafely(applyText);
-    showToast('Đã sao chép mẫu đăng ký shipper!', 'gold');
-  };
-
-  const switchMobileTab = (tab: TabKey) => {
-    setActiveTab(tab);
+  const navigateTo = useCallback((screen: AppScreen) => {
+    setActiveScreen(screen);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
 
-  const scrollDesktopSection = (elementId: string) => {
-    document.getElementById(elementId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  const handleSelectTab = useCallback(
+    (tab: TabKey) => {
+      navigateTo(tab);
+    },
+    [navigateTo],
+  );
+
+  const handleOpenPersonalShopper = useCallback(
+    (prefillText?: string, prefillAddr?: string, prefillKm?: number) => {
+      setShopperPrefill({
+        address: prefillAddr ?? addresses[0]?.address ?? '',
+        request: prefillText ?? '',
+        km: prefillKm ?? 2.5,
+        nonce: Date.now(),
+      });
+      setShowFareCalculator(false);
+      setShowQuickActions(false);
+      navigateTo('personal_shopper');
+    },
+    [addresses, navigateTo],
+  );
+
+  const handleRefreshLivePlaces = useCallback(
+    async (queryText?: string, overrideLocation?: UserLocation) => {
+      const targetLocation = overrideLocation ?? userLocation;
+      liveAbortRef.current?.abort();
+      const controller = new AbortController();
+      liveAbortRef.current = controller;
+
+      setLiveLoading(true);
+      setLiveError(null);
+
+      try {
+        const result = await fetchLiveNearbyPlaces({
+          latitude: targetLocation.latitude,
+          longitude: targetLocation.longitude,
+          wardName: targetLocation.wardName,
+          query: queryText ?? searchQuery,
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) return;
+
+        const decorated = result.stores.map(decorateLiveStoreThumbnail);
+        setLiveStores(decorated);
+        setMapSources(result.mapSources);
+        setWebSources(result.webSources);
+        setLiveUpdatedAt(result.updatedAt || formatCurrentTimeHHMM());
+        setLiveSummary(result.querySummary);
+
+        saveLivePlacesCache({
+          ...result,
+          stores: decorated,
+          updatedAt: result.updatedAt || formatCurrentTimeHHMM(),
+        });
+
+        if (decorated.length > 0) {
+          showToast(`Đã cập nhật ${decorated.length} quán thực tế quanh bạn!`, 'success');
+        } else {
+          showToast('Chưa thấy quán khớp — bạn có thể đặt mua hộ ngay.', 'neutral');
+        }
+      } catch (err: unknown) {
+        if (controller.signal.aborted || (err as { name?: string })?.name === 'AbortError') {
+          return;
+        }
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Chưa thể tải dữ liệu trực tiếp từ bản đồ lúc này.';
+        setLiveError(message);
+        showToast(message, 'danger');
+      } finally {
+        if (liveAbortRef.current === controller) {
+          liveAbortRef.current = null;
+          setLiveLoading(false);
+        }
+      }
+    },
+    [searchQuery, showToast, userLocation],
+  );
+
+  const handleRequestGps = useCallback(() => {
+    if (!navigator.geolocation) {
+      setGpsError('Trình duyệt không hỗ trợ định vị GPS. Vui lòng chọn phường bên dưới.');
+      return;
+    }
+
+    setGpsLoading(true);
+    setGpsError(null);
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const nearest = findNearestWard(lat, lng);
+        const wardLabel =
+          nearest.distanceKm <= 15
+            ? nearest.ward.fullName
+            : `Vị trí hiện tại (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
+
+        const nextLoc: UserLocation = {
+          latitude: lat,
+          longitude: lng,
+          wardName: wardLabel,
+          source: 'gps',
+          updatedAt: formatCurrentTimeHHMM(),
+        };
+
+        setUserLocation(nextLoc);
+        setGpsLoading(false);
+        showToast(`Đã cập nhật GPS: ${wardLabel}`, 'success');
+        void handleRefreshLivePlaces(searchQuery, nextLoc);
+      },
+      (err) => {
+        setGpsLoading(false);
+        const reason =
+          err.code === err.PERMISSION_DENIED
+            ? 'Bạn đã từ chối quyền vị trí. Hãy chọn phường tại Rạch Giá bên dưới.'
+            : 'Không lấy được tín hiệu GPS lúc này. Vui lòng chọn phường tại Rạch Giá bên dưới.';
+        setGpsError(reason);
+        showToast('Đang dùng vị trí phường thủ công', 'neutral');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
+  }, [handleRefreshLivePlaces, searchQuery, showToast]);
+
+  const handleSelectManualWard = useCallback(
+    (wardId: string) => {
+      const ward = RACH_GIA_WARDS.find((w) => w.id === wardId) ?? RACH_GIA_WARDS[0];
+      const nextLoc: UserLocation = {
+        latitude: ward.latitude,
+        longitude: ward.longitude,
+        wardName: ward.fullName,
+        source: 'manual',
+        updatedAt: formatCurrentTimeHHMM(),
+      };
+      setUserLocation(nextLoc);
+      setGpsError(null);
+      showToast(`Đã chuyển khu vực: ${ward.fullName}`, 'brand');
+    },
+    [showToast],
+  );
+
+  const handleSelectStore = useCallback((store: Store) => {
+    setSelectedStore(store);
+    setCart([]);
+  }, []);
+
+  const handleAddItem = useCallback((item: MenuItem) => {
+    setCart((prev) => {
+      const idx = prev.findIndex((c) => c.item.id === item.id);
+      if (idx === -1) return [...prev, { item, quantity: 1 }];
+      const next = [...prev];
+      next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
+      return next;
+    });
+  }, []);
+
+  const handleDecrementItem = useCallback((itemId: string) => {
+    setCart((prev) =>
+      prev
+        .map((c) => (c.item.id === itemId ? { ...c, quantity: c.quantity - 1 } : c))
+        .filter((c) => c.quantity > 0),
+    );
+  }, []);
+
+  const handlePlaceFoodOrder = useCallback(
+    (payload: {
+      store: Store;
+      address: string;
+      phone: string;
+      note: string;
+      subtotal: number;
+      shippingFee: number;
+      total: number;
+    }) => {
+      const newOrder: OrderRecord = {
+        id: `ord_${Date.now()}`,
+        code: buildOrderCode('RG'),
+        type: 'food',
+        title: payload.store.name,
+        storeId: payload.store.id,
+        storeName: payload.store.name,
+        area: userLocation.wardName,
+        address: payload.address,
+        phone: payload.phone,
+        itemsSummary: cart.map((c) => `${c.quantity}x ${c.item.name}`).join(', '),
+        note: payload.note || undefined,
+        items: cart.map((c) => ({
+          name: c.item.name,
+          quantity: c.quantity,
+          price: c.item.price,
+        })),
+        subtotal: payload.subtotal,
+        shippingFee: payload.shippingFee,
+        total: payload.total,
+        distanceKm: payload.store.distanceKm,
+        status: 'pending',
+        createdAt: `Hôm nay · ${formatCurrentTimeHHMM()}`,
+      };
+
+      setOrders((prev) => [newOrder, ...prev]);
+      setSelectedStore(null);
+      setCart([]);
+      setReceiptOrder(newOrder);
+      void dispatchOrderToServer(newOrder).catch(() => undefined);
+      showToast('Đã đặt đơn & đồng bộ tới Goline Shipper!', 'success');
+    },
+    [cart, showToast, userLocation.wardName],
+  );
+
+  const handleSubmitPersonalShopper = useCallback(
+    (payload: {
+      area: string;
+      recipientType: 'self' | 'other';
+      recipientName?: string;
+      recipientPhone?: string;
+      address: string;
+      phone: string;
+      requestText: string;
+      distanceKm: number;
+      shippingFee: number;
+    }) => {
+      const newOrder: OrderRecord = {
+        id: `ord_${Date.now()}`,
+        code: buildOrderCode('MH'),
+        type: 'shopper',
+        title: 'Mua hộ theo yêu cầu',
+        area: payload.area,
+        address: payload.address,
+        phone: payload.phone,
+        recipientType: payload.recipientType,
+        recipientName: payload.recipientName,
+        recipientPhone: payload.recipientPhone,
+        itemsSummary: payload.requestText,
+        subtotal: 0,
+        shippingFee: payload.shippingFee,
+        total: payload.shippingFee,
+        distanceKm: payload.distanceKm,
+        status: 'pending',
+        createdAt: `Hôm nay · ${formatCurrentTimeHHMM()}`,
+      };
+
+      setOrders((prev) => [newOrder, ...prev]);
+      setReceiptOrder(newOrder);
+      void dispatchOrderToServer(newOrder).catch(() => undefined);
+      showToast('Đã tạo yêu cầu mua hộ & đồng bộ tới Goline Shipper!', 'success');
+    },
+    [showToast],
+  );
+
+  const handleSendZaloOrder = useCallback(
+    (order: OrderRecord) => {
+      const text = buildOrderDispatchText(order);
+      void copyTextQuietly(text).then((copied) => {
+        showToast(
+          copied
+            ? `Đã sao chép đơn #${order.code} — đang mở Zalo ${GOLINE_BRAND.displayPhone}`
+            : `Đang mở Zalo ${GOLINE_BRAND.displayPhone}...`,
+          'success',
+        );
+      });
+
+      const zaloUrl = buildZaloOrderUrl(GOLINE_BRAND.rawPhone);
+      const popup = window.open(zaloUrl, '_blank', 'noopener,noreferrer');
+      if (!popup) {
+        window.location.assign(zaloUrl);
+      }
+    },
+    [showToast],
+  );
+
+  const handleCopyOrderRecord = useCallback(
+    (order: OrderRecord) => {
+      const text = buildOrderDispatchText(order);
+      void copyTextQuietly(text).then((copied) => {
+        showToast(
+          copied ? `Đã sao chép đơn hàng #${order.code}` : 'Không thể sao chép tự động',
+          copied ? 'success' : 'danger',
+        );
+      });
+    },
+    [showToast],
+  );
+
+  const handleInstallPwa = useCallback(() => {
+    void installPwa().then((accepted) => {
+      if (accepted) {
+        showToast('Đã cài đặt Goline Shipper lên màn hình chính!', 'success');
+      }
+    });
+  }, [installPwa, showToast]);
+
+  const handleReorder = useCallback(
+    (order: OrderRecord) => {
+      if (order.type === 'shopper') {
+        handleOpenPersonalShopper(order.itemsSummary, order.address, order.distanceKm);
+        return;
+      }
+      const matchedStore = combinedStores.find((s) => s.id === order.storeId || s.name === order.storeName);
+      if (matchedStore) {
+        setSelectedStore(matchedStore);
+        setCart([]);
+        showToast(`Đã mở lại thực đơn ${matchedStore.name}`, 'brand');
+      } else {
+        handleOpenPersonalShopper(`Đặt lại: ${order.itemsSummary} (${order.title})`, order.address, order.distanceKm);
+      }
+    },
+    [combinedStores, handleOpenPersonalShopper, showToast],
+  );
+
+  const handleCancelOrder = useCallback(
+    (orderId: string) => {
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, status: 'cancelled' } : o)),
+      );
+      showToast('Đã huỷ đơn hàng', 'neutral');
+    },
+    [showToast],
+  );
+
+  const handleAddAddress = useCallback(
+    (addr: Omit<SavedAddress, 'id'>) => {
+      const next: SavedAddress = { ...addr, id: `addr_${Date.now()}` };
+      setAddresses((prev) => [next, ...prev]);
+      showToast('Đã lưu địa chỉ mới', 'success');
+    },
+    [showToast],
+  );
+
+  const handleDeleteAddress = useCallback(
+    (id: string) => {
+      setAddresses((prev) => prev.filter((a) => a.id !== id));
+      showToast('Đã xoá địa chỉ', 'neutral');
+    },
+    [showToast],
+  );
+
+  const handleSaveOwnerConfig = useCallback(
+    (next: OwnerConfig) => {
+      setOwnerConfig(next);
+      showToast('Đã cập nhật thông tin chủ sở hữu', 'success');
+    },
+    [showToast],
+  );
+
+  const handleResetDemoData = useCallback(() => {
+    clearAllDemoStorage();
+    setOrders(INITIAL_ORDERS);
+    setProfile(DEFAULT_PROFILE);
+    setAddresses(DEFAULT_SAVED_ADDRESSES);
+    setOwnerConfig(DEFAULT_OWNER_CONFIG);
+    setUserLocation(DEFAULT_LOCATION);
+    setLiveStores([]);
+    setMapSources([]);
+    setWebSources([]);
+    setLiveUpdatedAt(null);
+    setLiveSummary(null);
+    setLiveError(null);
+    setGpsError(null);
+    setSearchQuery('');
+    setCart([]);
+    setSelectedStore(null);
+    saveLivePlacesCache(null);
+    showToast('Đã đặt lại dữ liệu mẫu thành công!', 'success');
+  }, [showToast]);
+
+  const currentNavTab: TabKey =
+    activeScreen === 'food_discovery' || activeScreen === 'personal_shopper'
+      ? 'home'
+      : activeScreen === 'owner_info'
+        ? 'account'
+        : activeScreen;
+
+  const showMobileBottomNav = activeScreen !== 'personal_shopper';
 
   return (
-    <div className="min-h-screen bg-bg text-[#f3f6ec]">
-      {/* Live Feedback Toast */}
-      <div
-        role="status"
-        aria-live="polite"
-        className={`pointer-events-none fixed bottom-20 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-full border border-primary/50 bg-surface/95 px-4 py-2.5 text-xs font-extrabold text-[#f3f6ec] shadow-2xl backdrop-blur transition-all duration-150 lg:bottom-6 ${
-          toast.visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
-        }`}
-      >
-        <span
-          className={`h-2 w-2 shrink-0 rounded-full ${
-            toast.tone === 'gold'
-              ? 'bg-gold'
-              : toast.tone === 'blue'
-                ? 'bg-[#0a6cff]'
-                : 'bg-primary'
-          }`}
-        />
-        <span className="truncate">{toast.message}</span>
-      </div>
-
-      {/* Top Navigation Bar — 3 clean zones on desktop, compact 1-row bar on mobile */}
-      <header className="sticky top-0 z-30 overflow-hidden border-b border-line bg-bg/95 backdrop-blur-md">
-        <img
-          src={POSTER_IMAGE_SRC}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-25"
-        />
-        <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg/90 via-bg/75 to-bg/90"
-          aria-hidden="true"
-        />
-        <div className="relative z-10 mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              switchMobileTab('order');
-            }}
-            className="text-base font-black tracking-tight text-primary whitespace-nowrap shrink-0 sm:text-lg"
+    <div className="min-h-screen bg-canvas text-ink">
+      {/* Desktop Top Navigation Bar (Clean 3-zone contract) */}
+      <header className="sticky top-0 z-30 hidden border-b border-line bg-surface/95 backdrop-blur-md lg:block">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-6">
+          <button
+            type="button"
+            onClick={() => navigateTo('home')}
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
           >
-            Anh Shiper CuTe
-          </a>
+            <img
+              src={GOLINE_BRAND.logoSrc}
+              alt="Logo Goline Shipper"
+              referrerPolicy="no-referrer"
+              className="h-9 w-9 rounded-xl border border-brand/60 object-cover"
+            />
+            <span className="font-display text-lg font-bold tracking-wide text-brand">
+              {GOLINE_BRAND.name}
+            </span>
+          </button>
 
-          <nav className="hidden items-center gap-6 text-sm font-semibold text-muted lg:flex">
-            <button
-              type="button"
-              onClick={() => scrollDesktopSection('desktop-quickOrderBox')}
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
-              Đặt ship
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollDesktopSection('services-section')}
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
-              Dịch vụ
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollDesktopSection('hub-section')}
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
-              Đơn nháp ({orders.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollDesktopSection('recruitment-section')}
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
-              Tuyển shipper
-            </button>
+          <nav className="flex items-center gap-6 text-sm font-semibold">
+            {(
+              [
+                { key: 'home', label: 'Trang chủ' },
+                { key: 'history', label: `Lịch sử${activeOrderCount > 0 ? ` (${activeOrderCount})` : ''}` },
+                { key: 'news', label: 'Tin tức' },
+                { key: 'account', label: 'Tài khoản' },
+              ] as const
+            ).map((nav) => (
+              <button
+                key={nav.key}
+                type="button"
+                onClick={() => handleSelectTab(nav.key)}
+                className={`whitespace-nowrap shrink-0 transition-colors hover:text-brand ${
+                  currentNavTab === nav.key ? 'text-brand underline underline-offset-8' : 'text-muted'
+                }`}
+              >
+                {nav.label}
+              </button>
+            ))}
           </nav>
 
-          <a
-            href={`tel:${RAW_PHONE}`}
-            onClick={() => showToast(`Đang mở cuộc gọi ${DISPLAY_PHONE}…`, 'primary')}
-            className="btn-instant inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-xs font-black text-[#071006] hover:brightness-105 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white"
-          >
-            <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="tabular-nums">{DISPLAY_PHONE}</span>
-          </a>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowLogoExport(true)}
+              className="btn-instant inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line bg-surface-alt px-3 text-xs font-bold text-ink hover:border-brand/60 whitespace-nowrap"
+            >
+              <Download className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+              <span>Logo & App</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenPersonalShopper()}
+              className="btn-instant min-h-[40px] rounded-xl bg-brand px-4 py-2 text-xs font-extrabold text-[#030A04] hover:bg-brand-hover whitespace-nowrap"
+            >
+              Đặt mua hộ
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Main Content Container */}
-      <main id="top" className="mx-auto max-w-6xl px-4 pb-24 pt-4 sm:px-6 lg:pb-12 lg:pt-6">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-          {/* Left Column (7 cols on desktop): Hero Poster + Hotline + Services */}
-          <div className="space-y-6 lg:col-span-7">
-            {/* Hero & Direct Contact Card (Visible on 'order' tab on mobile, always visible on desktop) */}
-            <section className={activeTab === 'order' ? 'tab-enter block' : 'hidden lg:block'}>
-              <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_24px_70px_rgba(0,0,0,0.45)]">
-                <PosterArtwork
-                  compact
-                  onOpenModal={() => {
-                    setIsPosterModalOpen(true);
-                    showToast('Đang mở poster đầy đủ', 'gold');
-                  }}
-                  onFocusComposer={handleFocusComposer}
-                />
+      <main
+        className={`mx-auto max-w-6xl px-4 pt-4 sm:px-6 lg:pb-12 lg:pt-6 ${
+          showMobileBottomNav ? 'pb-24' : 'pb-6'
+        }`}
+      >
+        {activeScreen === 'home' && (
+          <HomeScreen
+            userLocation={userLocation}
+            featuredStores={combinedStores}
+            newsItems={NEWS_ITEMS}
+            onOpenFoodDiscovery={() => navigateTo('food_discovery')}
+            onOpenPersonalShopper={() => handleOpenPersonalShopper()}
+            onOpenQuickActions={() => setShowQuickActions(true)}
+            onOpenLogoExport={() => setShowLogoExport(true)}
+            onSelectStore={handleSelectStore}
+            onSelectNews={(item) => {
+              setSelectedNews(item);
+              navigateTo('news');
+            }}
+          />
+        )}
 
-                <div className="p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
-                    <span>Rạch Giá · Vĩnh Thanh · Kiên Giang</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums text-primary">07:00 – 00:00 mỗi ngày</span>
-                  </div>
+        {activeScreen === 'food_discovery' && (
+          <FoodDiscoveryScreen
+            stores={combinedStores}
+            userLocation={userLocation}
+            gpsLoading={gpsLoading}
+            gpsError={gpsError}
+            liveLoading={liveLoading}
+            liveError={liveError}
+            liveUpdatedAt={liveUpdatedAt}
+            liveSummary={liveSummary}
+            mapSources={mapSources}
+            webSources={webSources}
+            hasLiveData={liveStores.length > 0}
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSearchQuery}
+            onBack={() => navigateTo('home')}
+            onOpenPersonalShopper={(text) => handleOpenPersonalShopper(text)}
+            onRequestGps={handleRequestGps}
+            onSelectManualWard={handleSelectManualWard}
+            onRefreshLive={(q) => void handleRefreshLivePlaces(q)}
+            onSelectStore={handleSelectStore}
+          />
+        )}
 
-                  <h1 className="mt-2 text-3xl font-black leading-tight tracking-tight text-white text-balance sm:text-4xl">
-                    Anh Shiper CuTe
-                  </h1>
-                  <p className="mt-2 max-w-xl text-base font-medium leading-relaxed text-muted">
-                    Đơn tới là chạy, không ngại đường xa — Cần gì alo là có mặt!
-                  </p>
+        {activeScreen === 'personal_shopper' && (
+          <PersonalShopperScreen
+            key={shopperPrefill.nonce}
+            profile={profile}
+            prefillAddress={shopperPrefill.address}
+            prefillRequest={shopperPrefill.request}
+            prefillKm={shopperPrefill.km}
+            onBack={() => navigateTo('home')}
+            onOpenFeeFormula={() => setShowFeeFormula(true)}
+            onSubmitRequest={handleSubmitPersonalShopper}
+          />
+        )}
 
-                  {/* Interactive trust triggers */}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        showToast('Cam kết giao đúng địa chỉ, ship tận nơi tại Rạch Giá!', 'primary')
-                      }
-                      className="btn-instant inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-surface2 px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#22331f] whitespace-nowrap"
-                    >
-                      <BadgeCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-                      <span>Ship tận nơi</span>
-                    </button>
+        {activeScreen === 'history' && (
+          <HistoryScreen
+            orders={orders}
+            onReorder={handleReorder}
+            onCancelOrder={handleCancelOrder}
+            onSendZaloOrder={handleSendZaloOrder}
+            onStartOrdering={() => navigateTo('food_discovery')}
+          />
+        )}
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        showToast('Nhận đơn chạy liền — giao hỏa tốc quanh Rạch Giá!', 'primary')
-                      }
-                      className="btn-instant inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-surface2 px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#22331f] whitespace-nowrap"
-                    >
-                      <Zap className="h-4 w-4 text-gold" aria-hidden="true" />
-                      <span>Giao hàng nhanh</span>
-                    </button>
+        {activeScreen === 'news' && (
+          <NewsScreen
+            items={NEWS_ITEMS}
+            selectedItem={selectedNews}
+            onSelectItem={setSelectedNews}
+            onOpenFoodDiscovery={() => navigateTo('food_discovery')}
+          />
+        )}
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        showToast('Mở cửa 07:00 – 00:00 mỗi ngày tại Rạch Giá & Vĩnh Thanh!', 'primary')
-                      }
-                      className="btn-instant inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-surface2 px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#22331f] whitespace-nowrap"
-                    >
-                      <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
-                      <span className="tabular-nums">07:00 – 00:00</span>
-                    </button>
-                  </div>
+        {activeScreen === 'account' && (
+          <AccountScreen
+            profile={profile}
+            addresses={addresses}
+            onAddAddress={handleAddAddress}
+            onDeleteAddress={handleDeleteAddress}
+            onOpenOwnerInfo={() => navigateTo('owner_info')}
+            onOpenLogoExport={() => setShowLogoExport(true)}
+            onResetDemoData={handleResetDemoData}
+          />
+        )}
 
-                  {/* Primary Call & Zalo CTAs */}
-                  <div className="mt-5 grid grid-cols-2 gap-3">
-                    <a
-                      href={`tel:${RAW_PHONE}`}
-                      onClick={() => showToast(`Đang mở cuộc gọi ${DISPLAY_PHONE}…`, 'primary')}
-                      className="btn-instant flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-extrabold text-[#071006] shadow-lg shadow-primary/20 hover:brightness-105 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-white"
-                    >
-                      <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Gọi ngay</span>
-                    </a>
-
-                    <a
-                      href={ZALO_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => showToast('Đang mở Zalo Anh Shiper CuTe…', 'blue')}
-                      className="btn-instant flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-line bg-[#0a6cff] px-4 py-3 text-sm font-extrabold text-white hover:brightness-110 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-white"
-                    >
-                      <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Nhắn Zalo</span>
-                    </a>
-                  </div>
-
-                  {/* Copyable Hotline Row */}
-                  <div className="mt-3 flex items-center gap-2 rounded-2xl border border-line bg-surface2 p-2 pl-4">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-muted">Hotline / Zalo</p>
-                      <input
-                        ref={phoneInputRef}
-                        readOnly
-                        aria-label={`Số điện thoại ${DISPLAY_PHONE}`}
-                        className="w-full bg-transparent text-lg font-black tracking-wide text-white tabular-nums outline-none"
-                        value={DISPLAY_PHONE}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleCopyPhone}
-                      className="btn-instant inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-[#071006] hover:brightness-105 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-white"
-                    >
-                      {copiedPhone ? (
-                        <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>{copiedPhone ? 'Đã chép' : 'Chép số'}</span>
-                    </button>
-                  </div>
-
-                  <p className="mt-3 text-center text-xs font-semibold text-muted">
-                    Mai dô mai dô — alo là chạy!
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            {/* Mobile Quick Order Composer (shown on 'order' tab on mobile, moved to right column on lg) */}
-            <div className={activeTab === 'order' ? 'tab-enter block lg:hidden' : 'hidden'}>
-              <QuickOrderComposer
-                idPrefix="mobile"
-                sectionRef={mobileComposerRef}
-                pickupInputRef={mobilePickupRef}
-                noteInputRef={mobileNoteRef}
-                activeServiceType={activeServiceType}
-                pickup={pickup}
-                dropoff={dropoff}
-                note={note}
-                distanceKm={distanceKm}
-                onSelectPreset={handleSelectPreset}
-                onPickupChange={setPickup}
-                onDropoffChange={setDropoff}
-                onNoteChange={setNote}
-                onDistanceChange={setDistanceKm}
-                onClear={handleClearOrder}
-                onCopyOrder={handleCopyOrder}
-                onSaveOrder={handleSaveOrder}
-                onSendZalo={handleSendZaloOrder}
-              />
-            </div>
-
-            {/* Services Section (shown on 'services' tab on mobile, always visible on desktop) */}
-            <section className={activeTab === 'services' ? 'tab-enter block' : 'hidden lg:block'}>
-              <ServicesSection
-                activeServiceType={activeServiceType}
-                onSelectService={handleSelectServiceFromList}
-                onShowFeedback={(msg) => showToast(msg, 'primary')}
-              />
-            </section>
-          </div>
-
-          {/* Right Column (5 cols on desktop): Quick Order Composer + Order Hub & Recruitment */}
-          <div className="space-y-6 lg:col-span-5">
-            <div className="hidden lg:block">
-              <QuickOrderComposer
-                idPrefix="desktop"
-                sectionRef={desktopComposerRef}
-                pickupInputRef={desktopPickupRef}
-                noteInputRef={desktopNoteRef}
-                activeServiceType={activeServiceType}
-                pickup={pickup}
-                dropoff={dropoff}
-                note={note}
-                distanceKm={distanceKm}
-                onSelectPreset={handleSelectPreset}
-                onPickupChange={setPickup}
-                onDropoffChange={setDropoff}
-                onNoteChange={setNote}
-                onDistanceChange={setDistanceKm}
-                onClear={handleClearOrder}
-                onCopyOrder={handleCopyOrder}
-                onSaveOrder={handleSaveOrder}
-                onSendZalo={handleSendZaloOrder}
-              />
-            </div>
-
-            <section className={activeTab === 'hub' ? 'tab-enter block' : 'hidden lg:block'}>
-              <OrderHubSection
-                orders={orders}
-                onCreateNewOrder={handleFocusComposer}
-                onToggleOrderStatus={handleToggleOrderStatus}
-                onCopySavedOrder={handleCopySavedOrder}
-                onDeleteOrder={handleDeleteOrder}
-                onClearAllOrders={handleClearAllOrders}
-                onApplyCall={() =>
-                  showToast(`Đang gọi ứng tuyển shipper ${DISPLAY_PHONE}…`, 'gold')
-                }
-                onCopyApplyTemplate={handleCopyApplyTemplate}
-              />
-            </section>
-          </div>
-        </div>
-
-        <footer className="mt-8 border-t border-line/70 pt-6 text-center">
-          <p className="text-xs font-bold tracking-wide text-muted">
-            Anh Shiper CuTe · Rạch Giá — Kiên Giang
-          </p>
-          <p className="mt-1 text-xs text-muted">Cần gì cũng ship — Đơn tới là chạy.</p>
-        </footer>
+        {activeScreen === 'owner_info' && (
+          <OwnerInfoScreen
+            config={ownerConfig}
+            ownerToken={ownerToken}
+            onTokenChange={setOwnerToken}
+            onSave={handleSaveOwnerConfig}
+            onNotify={showToast}
+            onBack={() => navigateTo('account')}
+          />
+        )}
       </main>
 
-      {/* Mobile Bottom Tab Bar (Thumb Zone) */}
-      <nav
-        aria-label="Điều hướng chính"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-line bg-surface/95 backdrop-blur-md lg:hidden"
-      >
-        <div className="mx-auto grid h-16 max-w-xl grid-cols-3 gap-1.5 px-2.5 py-1.5">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'order'}
-            onClick={() => switchMobileTab('order')}
-            className={`btn-instant flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-[11px] whitespace-nowrap ${
-              activeTab === 'order'
-                ? 'bg-primary font-black text-[#071006]'
-                : 'bg-surface2 font-bold text-muted hover:text-white'
-            }`}
-          >
-            <Bike className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Đặt Ship</span>
-          </button>
+      {/* Mobile 4-Tab Bottom Navigation Bar */}
+      {showMobileBottomNav && (
+        <BottomNav
+          activeScreen={activeScreen}
+          activeOrderCount={activeOrderCount}
+          onSelectTab={handleSelectTab}
+        />
+      )}
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'services'}
-            onClick={() => switchMobileTab('services')}
-            className={`btn-instant flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-[11px] whitespace-nowrap ${
-              activeTab === 'services'
-                ? 'bg-primary font-black text-[#071006]'
-                : 'bg-surface2 font-bold text-muted hover:text-white'
-            }`}
-          >
-            <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Dịch Vụ</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'hub'}
-            onClick={() => switchMobileTab('hub')}
-            className={`btn-instant relative flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-[11px] whitespace-nowrap ${
-              activeTab === 'hub'
-                ? 'bg-primary font-black text-[#071006]'
-                : 'bg-surface2 font-bold text-muted hover:text-white'
-            }`}
-          >
-            <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              Đơn & Tuyển{orders.length > 0 ? ` (${orders.length})` : ''}
-            </span>
-          </button>
-        </div>
-      </nav>
-
-      {/* Poster Full Preview Modal */}
-      <PosterModal
-        open={isPosterModalOpen}
-        onClose={() => setIsPosterModalOpen(false)}
-        onCallClick={() => showToast(`Đang mở cuộc gọi ${DISPLAY_PHONE}…`, 'primary')}
-        onZaloClick={() => showToast('Đang mở Zalo Anh Shiper CuTe…', 'blue')}
+      {/* Quick Action Bottom Sheet */}
+      <QuickActionSheet
+        open={showQuickActions}
+        onClose={() => setShowQuickActions(false)}
+        onRequestCallback={() => {
+          setShowQuickActions(false);
+          setShowCallbackConfirm(true);
+          showToast('Shipper đang ở gần sẽ gọi lại cho bạn!', 'success');
+        }}
+        onOpenFareCalculator={() => {
+          setShowQuickActions(false);
+          setShowFareCalculator(true);
+        }}
       />
+
+      {/* Callback Confirmation Modal */}
+      {showCallbackConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Xác nhận gọi lại"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowCallbackConfirm(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <div className="tab-enter cyber-card w-full max-w-sm rounded-3xl p-6 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-brand/50 bg-brand-soft text-brand">
+              <PhoneCall className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 font-display text-lg font-bold text-ink">
+              Shipper đang ở gần sẽ gọi lại cho bạn!
+            </h2>
+            <p className="mt-1.5 text-sm text-muted">
+              Vui lòng để ý điện thoại <strong className="text-brand tabular-nums">{GOLINE_BRAND.displayPhone}</strong> ({GOLINE_BRAND.ownerAlias}) hoặc số <strong className="text-ink tabular-nums">{profile.phone}</strong> trong ít phút tới.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowCallbackConfirm(false)}
+              className="btn-instant mt-5 min-h-[48px] w-full rounded-2xl bg-brand px-5 text-sm font-extrabold text-[#030A04] hover:bg-brand-hover"
+            >
+              Đã hiểu
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Distance / Fare Calculator Modal */}
+      <FareCalculatorModal
+        open={showFareCalculator}
+        userLocation={userLocation}
+        onClose={() => setShowFareCalculator(false)}
+        onProceedToShopper={(addr, km) => handleOpenPersonalShopper('', addr, km)}
+      />
+
+      {/* Fee Formula Explanation Modal */}
+      <FeeFormulaModal open={showFeeFormula} onClose={() => setShowFeeFormula(false)} />
+
+      {/* Store Menu & Cart Drawer */}
+      <StoreMenuDrawer
+        key={selectedStore?.id ?? 'none'}
+        store={selectedStore}
+        cart={cart}
+        userLocation={userLocation}
+        defaultPhone={profile.phone}
+        onClose={() => setSelectedStore(null)}
+        onAddItem={handleAddItem}
+        onDecrementItem={handleDecrementItem}
+        onPlaceOrder={handlePlaceFoodOrder}
+      />
+
+      {/* Logo Export & Home Screen PWA Install Modal */}
+      <LogoExportModal
+        open={showLogoExport}
+        isInstallable={isInstallable}
+        isInstalled={isInstalled}
+        isIOS={isIOS}
+        onInstallPwa={handleInstallPwa}
+        onDownloadLogo={() => showToast('Đang tải hình logo Goline Shipper (.png)', 'success')}
+        onClose={() => setShowLogoExport(false)}
+      />
+
+      {/* Order Receipt Modal */}
+      <OrderReceiptModal
+        order={receiptOrder}
+        onSendZalo={handleSendZaloOrder}
+        onCopyOrder={handleCopyOrderRecord}
+        onClose={() => {
+          setReceiptOrder(null);
+          navigateTo('home');
+        }}
+        onViewHistory={() => {
+          setReceiptOrder(null);
+          navigateTo('history');
+        }}
+      />
+
+      {/* Toast Feedback */}
+      <div
+        role="status"
+        aria-live="polite"
+        className={`pointer-events-none fixed left-1/2 top-4 z-[60] max-w-[92vw] -translate-x-1/2 rounded-2xl px-4 py-2.5 text-xs font-extrabold shadow-xl transition-all duration-150 lg:bottom-6 lg:top-auto ${
+          toast.tone === 'success'
+            ? 'bg-open text-[#030A04]'
+            : toast.tone === 'danger'
+              ? 'bg-closed text-white'
+              : toast.tone === 'neutral'
+                ? 'border border-line bg-surface-alt text-ink'
+                : 'bg-brand text-[#030A04]'
+        } ${toast.visible ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0 lg:translate-y-3'}`}
+      >
+        <span className="line-clamp-2">{toast.message}</span>
+      </div>
     </div>
   );
 }

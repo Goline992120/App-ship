@@ -20,6 +20,15 @@ export interface OrderDraft {
   timeLabel: string;
 }
 
+export interface VisionOrderResult {
+  serviceType: string;
+  pickup: string;
+  dropoff: string;
+  note: string;
+  estimatedKm: number;
+  summary: string;
+}
+
 export interface ServiceOption {
   id: string;
   name: string;

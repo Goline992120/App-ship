@@ -1,6 +1,16 @@
-import { RefObject } from 'react';
-import { BookmarkPlus, Copy, MessageCircle, Trash2 } from 'lucide-react';
-import { SERVICES, ZALO_URL } from '../types/shipping';
+import { ChangeEvent, ClipboardEvent, DragEvent, RefObject, useRef, useState } from 'react';
+import {
+  BookmarkPlus,
+  Camera,
+  Copy,
+  Loader2,
+  MessageCircle,
+  RotateCcw,
+  ScanEye,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { SERVICES } from '../types/shipping';
 import { calculateFeeEstimate, formatDistanceLabel } from '../utils/shipping';
 
 interface QuickOrderComposerProps {
@@ -13,6 +23,15 @@ interface QuickOrderComposerProps {
   dropoff: string;
   note: string;
   distanceKm: number;
+  visionLoading: boolean;
+  visionPreviewUrl: string | null;
+  visionSummary: string | null;
+  visionError: string | null;
+  canUndoVision: boolean;
+  onScanImageFile: (file: File) => void;
+  onCancelVision: () => void;
+  onClearVision: () => void;
+  onUndoVision: () => void;
   onSelectPreset: (serviceName: string) => void;
   onPickupChange: (value: string) => void;
   onDropoffChange: (value: string) => void;
@@ -34,6 +53,15 @@ export function QuickOrderComposer({
   dropoff,
   note,
   distanceKm,
+  visionLoading,
+  visionPreviewUrl,
+  visionSummary,
+  visionError,
+  canUndoVision,
+  onScanImageFile,
+  onCancelVision,
+  onClearVision,
+  onUndoVision,
   onSelectPreset,
   onPickupChange,
   onDropoffChange,
@@ -44,17 +72,69 @@ export function QuickOrderComposer({
   onSaveOrder,
   onSendZalo,
 }: QuickOrderComposerProps) {
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const estimate = calculateFeeEstimate(distanceKm);
   const pickupId = `${idPrefix}-pickupInput`;
   const dropoffId = `${idPrefix}-dropoffInput`;
   const noteId = `${idPrefix}-orderNoteInput`;
   const rangeId = `${idPrefix}-distanceRange`;
+  const fileId = `${idPrefix}-visionFileInput`;
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) {
+      onScanImageFile(file);
+    }
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      onScanImageFile(file);
+    }
+  };
+
+  const handlePaste = (e: ClipboardEvent<HTMLElement>) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) {
+          e.preventDefault();
+          onScanImageFile(file);
+          return;
+        }
+      }
+    }
+  };
 
   return (
     <section
       ref={sectionRef}
       id={`${idPrefix}-quickOrderBox`}
-      className="rounded-3xl border border-line bg-surface p-5 shadow-lg sm:p-6"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      onPaste={handlePaste}
+      className={`rounded-3xl border bg-surface p-5 shadow-lg transition-colors sm:p-6 ${
+        isDragging ? 'border-primary bg-[#152413]' : 'border-line'
+      }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -71,6 +151,113 @@ export function QuickOrderComposer({
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Xoá nội dung</span>
         </button>
+      </div>
+
+      {/* AI Vision Quick-Scan Box */}
+      <div className="mt-4 rounded-2xl border border-primary/30 bg-bg/85 p-3.5">
+        <input
+          ref={fileInputRef}
+          id={fileId}
+          type="file"
+          accept="image/*"
+          onChange={handleFileChange}
+          className="sr-only"
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+              {visionLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ScanEye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-white">Quét ảnh đơn bằng AI Vision</p>
+              <p className="text-[11px] text-muted">
+                Chụp thực đơn, bill, kiện hàng hoặc dán ảnh để tự điền đơn
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {visionLoading ? (
+              <button
+                type="button"
+                onClick={onCancelVision}
+                className="btn-instant inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line bg-surface2 px-3 py-1.5 text-xs font-extrabold text-muted hover:text-white whitespace-nowrap"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Huỷ</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="btn-instant inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-black text-[#071006] hover:brightness-105 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-white"
+              >
+                <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{visionPreviewUrl ? 'Quét ảnh khác' : 'Chọn / Chụp ảnh'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {(visionPreviewUrl || visionLoading || visionSummary || visionError) && (
+          <div className="mt-3 flex items-start gap-3 border-t border-line/60 pt-3">
+            {visionPreviewUrl && (
+              <img
+                src={visionPreviewUrl}
+                alt="Ảnh đơn hàng đang quét"
+                className="h-14 w-14 shrink-0 rounded-xl border border-line object-cover"
+              />
+            )}
+
+            <div className="min-w-0 flex-1">
+              {visionLoading && (
+                <p className="text-xs font-bold text-primary">
+                  Đang đọc món ăn, địa chỉ & hàng hoá từ ảnh…
+                </p>
+              )}
+
+              {!visionLoading && visionSummary && (
+                <p className="text-xs font-semibold leading-relaxed text-[#dff2c4]">
+                  {visionSummary}
+                </p>
+              )}
+
+              {!visionLoading && visionError && (
+                <p className="text-xs font-semibold leading-relaxed text-[#f7b267]">
+                  {visionError}
+                </p>
+              )}
+
+              {!visionLoading && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {canUndoVision && (
+                    <button
+                      type="button"
+                      onClick={onUndoVision}
+                      className="btn-instant inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-gold/40 bg-gold/10 px-2.5 py-1 text-[11px] font-bold text-gold hover:bg-gold/20"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      <span>Hoàn tác điền đơn</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onClearVision}
+                    className="btn-instant inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-muted hover:text-white"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                    <span>Ẩn ảnh</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Interactive service selector buttons */}
@@ -188,16 +375,14 @@ export function QuickOrderComposer({
           <span>Lưu vào mục Đơn</span>
         </button>
 
-        <a
-          href={ZALO_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
           onClick={onSendZalo}
           className="btn-instant inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#0a6cff] px-3.5 py-2.5 text-xs font-extrabold text-white hover:brightness-110 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-white"
         >
           <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Mở Zalo chốt đơn</span>
-        </a>
+        </button>
       </div>
     </section>
   );

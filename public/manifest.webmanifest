@@ -1,0 +1,37 @@
+{
+  "id": "/",
+  "name": "Goline Shipper — Giao Hàng Nhanh Rạch Giá",
+  "short_name": "GolineShip",
+  "description": "Goline Shipper (Hùng Sữa · 0839.190.963) — Giao đồ ăn, mua hộ, ship nhanh 24/7 tại Rạch Giá, Kiên Giang.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#040805",
+  "theme_color": "#39FF14",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
